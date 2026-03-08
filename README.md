@@ -2,9 +2,28 @@
 
 English | [中文](README.zh-CN.md)
 
-Mind-Analyst is a locally deployable content analysis + RAG (Retrieval-Augmented Generation) project. It provides source adapters to ingest author/video content and enables transcription, structured summarization, and citation-style Q&A (the built-in adapter in this repository primarily targets Bilibili author pages; more sources can be added).
+Mind-Analyst is a local-first analysis tool for heavy content consumers. When you find a creator you really like but cannot watch hundreds of videos end-to-end, Mind-Analyst turns that backlog into decision-ready knowledge.
 
 > Important disclaimer: This project is for learning and research purposes only. Make sure you have proper authorization and comply with applicable laws and platform terms when collecting/storing/processing content. This project does not promise or guarantee bypassing access controls/paywalls/anti-bot restrictions. The authors and contributors are not responsible for users' actions.
+
+## The Problem It Solves
+
+- You open a creator profile and discover a huge video library.
+- You want to understand the creator's core ideas before spending hours watching.
+- You want answers with evidence, not just fluent but unverifiable AI summaries.
+
+## What You Get
+
+- **Creator-level report**: A macro view of themes and recurring viewpoints.
+- **Per-video structured summaries**: Quickly decide what to watch first.
+- **Cited Q&A**: Answers linked back to source segments for verification.
+- **Local control**: Ingestion, ASR, summarization, and retrieval run in your own environment.
+
+## Typical Workflow
+
+1. Ingest a creator's content in batch.
+2. Read creator report + video summaries to shortlist high-value videos.
+3. Ask focused questions and jump to cited evidence.
 
 ## Features
 
