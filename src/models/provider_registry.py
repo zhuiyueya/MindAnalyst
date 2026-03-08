@@ -1,17 +1,37 @@
 import os
 import yaml
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, cast
+
+from pydantic import BaseModel
 from src.core.config import settings
 
 logger = logging.getLogger(__name__)
 
 
+class ProviderConfig(BaseModel):
+    base_url: str
+    api_key_env: str
+
+
+class ModelConfig(BaseModel):
+    id: str
+    provider: str
+    model_name: str
+    price: float = 0
+
+
+class ProviderModelsConfig(BaseModel):
+    providers: Dict[str, ProviderConfig]
+    models: list[ModelConfig]
+    scenes: Dict[str, str]
+
+
 class ModelProviderRegistry:
     def __init__(self, config_path: Optional[str] = None):
         self.config_path = config_path or settings.MODEL_CONFIG_PATH
-        self.providers: Dict[str, Dict[str, Any]] = {}
-        self.models: Dict[str, Dict[str, Any]] = {}
+        self.providers: Dict[str, ProviderConfig] = {}
+        self.models: Dict[str, ModelConfig] = {}
         self.scenes: Dict[str, str] = {}
         self._load_config()
 
@@ -32,35 +52,35 @@ class ModelProviderRegistry:
             return
         try:
             with open(resolved, "r", encoding="utf-8") as f:
-                data = yaml.safe_load(f) or {}
+                raw: Any = yaml.safe_load(f) or {}
         except Exception as exc:
             logger.error("Failed to load model config: %s", exc)
             return
 
-        providers = data.get("providers", {}) if isinstance(data, dict) else {}
-        self.providers = providers if isinstance(providers, dict) else {}
+        data: Dict[str, Any] = cast(Dict[str, Any], raw) if isinstance(raw, dict) else {}
+        try:
+            config = ProviderModelsConfig.model_validate(data)
+        except Exception as exc:
+            logger.error("Invalid model config schema: %s", exc)
+            self.providers = {}
+            self.models = {}
+            self.scenes = {}
+            return
 
-        self.models = {}
-        for item in data.get("models", []) if isinstance(data, dict) else []:
-            if not isinstance(item, dict):
-                continue
-            model_id = item.get("id")
-            if isinstance(model_id, str):
-                self.models[model_id] = item
-
-        scenes = data.get("scenes", {}) if isinstance(data, dict) else {}
-        self.scenes = scenes if isinstance(scenes, dict) else {}
+        self.providers = dict(config.providers)
+        self.models = {m.id: m for m in config.models}
+        self.scenes = dict(config.scenes)
 
     def get_scene_model_id(self, scene: str) -> Optional[str]:
         value = self.scenes.get(scene)
         return value if isinstance(value, str) else None
 
-    def get_model_config(self, model_id: Optional[str]) -> Optional[Dict[str, Any]]:
+    def get_model_config(self, model_id: Optional[str]) -> Optional[ModelConfig]:
         if not model_id:
             return None
         return self.models.get(model_id)
 
-    def get_provider_config(self, provider_name: Optional[str]) -> Optional[Dict[str, Any]]:
+    def get_provider_config(self, provider_name: Optional[str]) -> Optional[ProviderConfig]:
         if not provider_name:
             return None
         return self.providers.get(provider_name)

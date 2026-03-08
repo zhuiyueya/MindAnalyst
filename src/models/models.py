@@ -1,7 +1,7 @@
 from typing import Optional, List, Dict, Any
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlmodel import SQLModel, Field, Relationship, Column, JSON
-from pgvector.sqlalchemy import Vector
+from pgvector.sqlalchemy import Vector  # type: ignore[import-untyped]
 from sqlalchemy import Column, Text, Computed
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from pydantic import field_serializer
@@ -20,7 +20,7 @@ class Author(SQLModel, table=True):
     author_type: Optional[str] = Field(default=None, index=True)
     author_type_source: Optional[str] = None
     category_list: List[str] = Field(default_factory=list, sa_column=Column(JSON))
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     
     contents: List["ContentItem"] = Relationship(back_populates="author")
     reports: List["AuthorReport"] = Relationship(back_populates="author")
@@ -39,7 +39,7 @@ class ContentItem(SQLModel, table=True):
     published_at: Optional[datetime] = None
     duration: Optional[int] = None # seconds
     extra_data: Dict[str, Any] = Field(default={}, sa_column=Column(JSON))
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     
     author: Author = Relationship(back_populates="contents")
     segments: List["Segment"] = Relationship(back_populates="content")
@@ -57,7 +57,7 @@ class Segment(SQLModel, table=True):
     embedding: Optional[List[float]] = Field(default=None, sa_column=Column(Vector(384), nullable=True))
     
     @field_serializer("embedding")
-    def _serialize_embedding(self, v):
+    def _serialize_embedding(self, v: Any):
         if v is None:
             return None
         if hasattr(v, "tolist"):
@@ -74,7 +74,7 @@ class Summary(SQLModel, table=True):
     json_data: Dict[str, Any] = Field(default={}, sa_column=Column(JSON)) # Structured summary
     short_json: Dict[str, Any] = Field(default={}, sa_column=Column(JSON))
     video_category: Optional[str] = Field(default=None, index=True)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     
     content_item: ContentItem = Relationship(back_populates="summaries")
     rag_index_items: List["RagIndexItem"] = Relationship(back_populates="summary")
@@ -87,7 +87,7 @@ class AuthorReport(SQLModel, table=True):
     report_version: str = Field(default="v1")
     content: str # The full markdown report
     json_data: Dict[str, Any] = Field(default={}, sa_column=Column(JSON)) # Structured data (key points, clusters)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     
     author: Author = Relationship(back_populates="reports")
 
@@ -107,11 +107,11 @@ class LLMCallLog(SQLModel, table=True):
     total_tokens: Optional[int] = None
     status: str = Field(default="success", index=True)
     error_message: Optional[str] = None
-    created_at: datetime = Field(default_factory=datetime.utcnow, index=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), index=True)
 
 
 class RagIndexItem(SQLModel, table=True):
-    __tablename__ = "rag_index_item"
+    __tablename__ = "rag_index_item"  # type: ignore[reportIncompatibleVariableOverride]
 
     id: str = Field(default_factory=generate_uuid, primary_key=True)
     source_type: str = Field(index=True)  # summary_chunk | summary_short
@@ -128,13 +128,13 @@ class RagIndexItem(SQLModel, table=True):
     embedding: List[float] = Field(sa_column=Column(Vector(384)))
     tsv: Any = Field(sa_column=Column(TSVECTOR, Computed("to_tsvector('simple', coalesce(text_raw,''))", persisted=True)))
 
-    created_at: datetime = Field(default_factory=datetime.utcnow, index=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), index=True)
 
     content_item: Optional["ContentItem"] = Relationship(back_populates="rag_index_items")
     summary: Optional["Summary"] = Relationship(back_populates="rag_index_items")
 
     @field_serializer("embedding")
-    def _serialize_embedding(self, v):
+    def _serialize_embedding(self, v: Any):
         if v is None:
             return None
         if hasattr(v, "tolist"):
