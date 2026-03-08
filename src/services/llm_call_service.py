@@ -8,7 +8,7 @@ from src.core.utils import parse_datetime
 from src.adapters.llm.types import LLMCallRecord
 from src.domain.results import LlmCallsPageResult
 from src.models.models import LLMCallLog
-from src.repositories.llm_call_log_repo import LlmCallLogRepository
+from src.repositories.llm_call_log_repo import LlmCallLogPage, LlmCallLogRepository
 
 
 logger = logging.getLogger(__name__)
@@ -66,7 +66,7 @@ class LlmCallService:
         start_dt = parse_datetime(start_time) if start_time else None
         end_dt = parse_datetime(end_time) if end_time else None
 
-        data = await self.repo.list(
+        data: LlmCallLogPage = await self.repo.list(
             task_type=task_type,
             content_type=content_type,
             profile_key=profile_key,
@@ -79,8 +79,8 @@ class LlmCallService:
         )
 
         return LlmCallsPageResult(
-            items=list(data.get("items") or []),
-            total=int(data.get("total") or 0),
-            limit=int(data.get("limit") or limit),
-            offset=int(data.get("offset") or offset),
+            items=[log.model_dump() for log in data.items],
+            total=int(data.total),
+            limit=int(data.limit),
+            offset=int(data.offset),
         )

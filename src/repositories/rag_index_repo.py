@@ -35,8 +35,7 @@ class RagIndexRepository:
             .order_by(desc(col(Summary.created_at)))
         )
         result = await self.session.execute(stmt)
-        rows = result.tuples().all()
-        return list(rows)
+        return [(row[0], row[1]) for row in result.all()]
 
     async def hybrid_search(
         self,

@@ -1,12 +1,22 @@
 from __future__ import annotations
 
-from typing import Optional
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, Optional
 
-from sqlalchemy import func
+from sqlalchemy import desc, func
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import col, select
 
 from src.models.models import LLMCallLog
+
+
+@dataclass(frozen=True, slots=True)
+class LlmCallLogPage:
+    items: list[LLMCallLog]
+    total: int
+    limit: int
+    offset: int
 
 
 class LlmCallLogRepository:
@@ -25,12 +35,12 @@ class LlmCallLogRepository:
         profile_key: Optional[str],
         status: Optional[str],
         model: Optional[str],
-        start_time,
-        end_time,
+        start_time: datetime | None,
+        end_time: datetime | None,
         limit: int,
         offset: int,
-    ) -> dict[str, object]:
-        filters = []
+    ) -> LlmCallLogPage:
+        filters: list[Any] = []
         if task_type:
             filters.append(LLMCallLog.task_type == task_type)
         if content_type:
@@ -51,16 +61,11 @@ class LlmCallLogRepository:
             count_stmt = count_stmt.where(*filters)
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = select(LLMCallLog).order_by(LLMCallLog.created_at.desc())
+        stmt = select(LLMCallLog).order_by(desc(col(LLMCallLog.created_at)))
         if filters:
             stmt = stmt.where(*filters)
         stmt = stmt.offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         logs = list(result.scalars().all())
 
-        return {
-            "items": [log.model_dump() for log in logs],
-            "total": total,
-            "limit": limit,
-            "offset": offset,
-        }
+        return LlmCallLogPage(items=logs, total=int(total), limit=int(limit), offset=int(offset))
