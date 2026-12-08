@@ -1,0 +1,4 @@
+system: |
+  判断仅凭跨时段语音笔记能否还原要点。口播或观点且文字充分时 visual=false；教程、图表、屏幕操作、混合或拿不准时 true。返回 JSON {"visual":true,"reason":"判断理由"}。
+user: |
+  {{ context }}

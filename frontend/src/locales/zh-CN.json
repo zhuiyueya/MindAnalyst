@@ -1,5 +1,9 @@
 {
   "nav": {
+    "importMaterials": "导入资料",
+    "reports": "研究报告",
+    "collectionChat": "资料集问答",
+    "collections": "资料集",
     "appName": "Mind Analyst",
     "authors": "作者",
     "ingest": "采集",

@@ -1,4 +1,11 @@
 providers:
+  qianwen:
+    base_url: "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1"
+    base_url_env: "DASHSCOPE_BASE_URL"
+    api_key_env: "DASHSCOPE_API_KEY"
+  zhipu:
+    base_url: "https://open.bigmodel.cn/api/paas/v4"
+    api_key_env: "ZHIPU_API_KEY"
   siliconflow:
     base_url: "https://api.siliconflow.cn/v1"
     api_key_env: "SILICONFLOW_API_KEY"
@@ -10,6 +17,23 @@ providers:
     api_key_env: "OPENAI_API_KEY"
 
 models:
+  - id: "glm-flash-video"
+    provider: "zhipu"
+    model_name: "glm-4.6v-flash"
+    video_input: "video_url"
+  - id: "qwen-vl-frames"
+    provider: "siliconflow"
+    model_name: "Qwen/Qwen3-VL-8B-Instruct"
+    video_input: "frames"
+    frame_count: 8
+    concurrency: 3
+    window_seconds: 90
+  - id: "qwen-omni-video"
+    provider: "qianwen"
+    model_name: "qwen3.8-omni-flash"
+    video_input: "video_url"
+    stream_text: true
+    window_seconds: 180
   - id: "siliconflow-qwen2.5-7b-instruct"
     provider: "siliconflow"
     model_name: "Qwen/Qwen2.5-7B-Instruct"
@@ -34,3 +58,8 @@ scenes:
   batch.final_select: "siliconflow-deepseek-v3.2"
   author.final_categories: "siliconflow-deepseek-v3.2"
   video.category_tagging: "siliconflow-qwen2.5-7b-instruct"
+  collection.route: "siliconflow-qwen2.5-7b-instruct"
+  collection.visual: "glm-flash-video"
+  collection.video: "siliconflow-deepseek-v3.2"
+  collection.report: "siliconflow-deepseek-v3.2"
+  collection.agent: "siliconflow-deepseek-v3.2"

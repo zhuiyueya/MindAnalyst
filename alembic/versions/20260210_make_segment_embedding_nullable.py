@@ -18,6 +18,8 @@ depends_on = None
 
 
 def upgrade() -> None:
+    # This revision ID is 40 characters; older installations have Alembic's VARCHAR(32).
+    op.execute("ALTER TABLE alembic_version ALTER COLUMN version_num TYPE VARCHAR(64)")
     op.alter_column(
         "segment",
         "embedding",

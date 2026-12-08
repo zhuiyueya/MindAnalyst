@@ -333,7 +333,7 @@ const triggerReprocessAsr = async () => {
     <div class="lg:w-1/3 space-y-6 overflow-y-auto pr-2 scrollbar-terminal">
       <div class="terminal-card">
         <div class="flex items-center justify-between mb-4 border-b border-border pb-2">
-           <button @click="$router.push('/authors')" class="text-xs text-text-secondary hover:text-primary flex items-center">
+           <button @click="$router.push('/archive/authors')" class="text-xs text-text-secondary hover:text-primary flex items-center">
              &lt; {{ t('common.backToAuthors') }}
            </button>
            <span class="text-[10px] text-text-secondary uppercase">ID_CARD</span>
@@ -343,7 +343,8 @@ const triggerReprocessAsr = async () => {
           <div class="relative mb-4">
              <img 
               v-if="author.avatar_url" 
-              :src="author.avatar_url" 
+              :src="author.avatar_url"
+              @error="author.avatar_url = null"
               class="h-32 w-32 border-2 border-primary p-1"
             >
              <div v-else class="h-32 w-32 bg-surface border-2 border-primary flex items-center justify-center text-text-secondary text-4xl font-bold font-mono">

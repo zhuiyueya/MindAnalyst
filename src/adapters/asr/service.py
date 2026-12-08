@@ -3,7 +3,6 @@ import logging
 import subprocess
 from typing import Any, Dict, List, Optional, cast
 
-from httpx import Timeout
 from openai import AsyncOpenAI
 from src.core.config import settings
 from src.adapters.asr.types import ASRAdapterError, ASRProvider, AsrSegment, AsrTranscriptionResult
@@ -25,7 +24,7 @@ class OpenAICompatibleASRProvider:
         self._client = AsyncOpenAI(
             api_key=api_key,
             base_url=base_url,
-            timeout=Timeout(timeout=timeout_s),
+            timeout=timeout_s,
         )
 
     async def transcribe_file(self, file_path: str, *, language: Optional[str] = None) -> AsrTranscriptionResult:

@@ -46,7 +46,8 @@ onMounted(async () => {
           <div class="relative">
             <img 
               v-if="author.avatar_url" 
-              :src="author.avatar_url" 
+              :src="author.avatar_url"
+              @error="author.avatar_url = null"
               alt="" 
               class="h-16 w-16 transition-all border border-border"
             >

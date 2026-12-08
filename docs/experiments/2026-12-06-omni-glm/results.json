@@ -1,0 +1,1344 @@
+{
+  "date": "2026-12-06",
+  "models": {
+    "q": {
+      "model": "qwen3.8-omni-flash",
+      "url": "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1/chat/completions"
+    },
+    "g": {
+      "model": "glm-4.6v",
+      "url": "https://open.bigmodel.cn/api/paas/v4/chat/completions"
+    }
+  },
+  "transport": "Base64 MP4 inline in video_url + text, nonstream, max_tokens=4500; Qwen modalities=[text], GLM thinking enabled. Output/reasoning counts as reported in usage.",
+  "full_prompt": "你在直接审阅整期视频，以中文作答。用100至180字概括主要论点、具体事例或步骤，覆盖开头、中段、结尾。然后分别在给出的5个时间点各写一行你实际看到的主体、显眼文字或界面元素，避免概括代替观察。最后写一条你确实听到的原声短句，写明大约时间；若只能依据屏幕文字或无法可靠区分原声请明说。不要根据作者身份补写事实。5个时间点：",
+  "anchor_seconds": {
+    "bilibili_31183339916": [
+      39,
+      136,
+      260,
+      391,
+      504
+    ],
+    "bilibili_42640869447": [
+      25,
+      87,
+      167,
+      251,
+      323
+    ],
+    "bilibili_43863312206": [
+      72,
+      248,
+      477,
+      715,
+      923
+    ],
+    "bilibili_43880286700": [
+      68,
+      233,
+      447,
+      670,
+      865
+    ],
+    "bilibili_43997069624": [
+      61,
+      212,
+      407,
+      610,
+      787
+    ]
+  },
+  "clip_prompt": "视频由五段各6秒的画面及原声顺序拼成。用中文概括这个样本的主题。随后按序号分别描述样本第3、9、15、21、27秒的中央画面主体及能辨认的文字或数字；请精确观察对应时刻，无法辨认就写明。最后给一条仅从声音得知的内容，如无法与画面区分请写明。",
+  "control_prompts": {
+    "audio-control": "画面已人为遮蔽。只依据声音写下你实际听到的中文原话（尽可能连续两句）及具体主题；若无法听到声音，直接说明。",
+    "moving-control": "画面是无关的测试图案。只依据声音写下你实际听到的中文原话（尽可能连续两句）及具体主题；若无法听到声音，直接说明。"
+  },
+  "whisper_small_reference_125_143s": [
+    [
+      123.1,
+      125.9,
+      "那我更别说复杂多变了人类智能了"
+    ],
+    [
+      127.3,
+      129.5,
+      "既然不知道这个函数长什么样"
+    ],
+    [
+      129.5,
+      130.3,
+      "怎么办呢"
+    ],
+    [
+      130.3,
+      131.5,
+      "那就别硬找了"
+    ],
+    [
+      131.5,
+      132.2,
+      "换个思路"
+    ],
+    [
+      132.8,
+      134.8,
+      "我们先从一个简单的例子入手"
+    ],
+    [
+      134.8,
+      137.5,
+      "比如我们知道一些x和y的值"
+    ],
+    [
+      137.5,
+      139.9,
+      "我们想找到y和x的函数关系"
+    ],
+    [
+      139.9,
+      141.1,
+      "你有什么办法呢"
+    ],
+    [
+      141.1,
+      143.3,
+      "有人说这不就是y等于2x吗"
+    ]
+  ],
+  "inputs": {
+    "audio-control": {
+      "file": "black.mp4",
+      "sha256": "943bda4a329c84e94da908c3e29900fc9b9aaff7594db25874ecf7ca10d869f7",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 384,
+          "height": 216,
+          "r_frame_rate": "2/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "18.000000",
+        "size": "78266"
+      }
+    },
+    "bilibili_31183339916": {
+      "file": "bilibili_31183339916.mp4",
+      "sha256": "bdbac0c0f0510de867c4be946d001359926a36c2e0f08dd255c70f8adbfc80d9",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 768,
+          "height": 432,
+          "r_frame_rate": "2/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "567.046000",
+        "size": "5235046"
+      }
+    },
+    "bilibili_31183339916-12fps": {
+      "file": "bilibili_31183339916-12fps.mp4",
+      "sha256": "cccf0212ff81c5dd066385a17232ec1ecb876d25b432a93b090ba1619d6abb87",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 512,
+          "height": 288,
+          "r_frame_rate": "12/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "567.046000",
+        "size": "4464166"
+      }
+    },
+    "bilibili_31183339916-1fps": {
+      "file": "bilibili_31183339916-1fps.mp4",
+      "sha256": "20eb0de463d8ea64f2df849a290b2ee356addd90e0683c037c0d6bbde125bf9f",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 512,
+          "height": 288,
+          "r_frame_rate": "1/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "567.046000",
+        "size": "3003192"
+      }
+    },
+    "bilibili_31183339916-matched": {
+      "file": "bilibili_31183339916-matched.mp4",
+      "sha256": "772b133f8eda617c14d151f5d50ab7b2e4c9066a8667f10c93119eb9145f5b38",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 640,
+          "height": 360,
+          "r_frame_rate": "4/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "30.042667",
+        "size": "442986"
+      }
+    },
+    "bilibili_31183339916-original": {
+      "file": "bilibili_31183339916.mp4",
+      "sha256": "232c86b43bb4b4c3957a83000b7023cffe35ec64ee3959a32e491de9c51dfff9",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1280,
+          "height": 720,
+          "r_frame_rate": "30/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "567.046032",
+        "size": "19848059"
+      }
+    },
+    "bilibili_42640869447": {
+      "file": "bilibili_42640869447.mp4",
+      "sha256": "0c1758a66fd8a924729d2f01d09803a961074d8861087e2be04c75798520bae5",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 768,
+          "height": 432,
+          "r_frame_rate": "2/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "364.000000",
+        "size": "3302239"
+      }
+    },
+    "bilibili_42640869447-1fps": {
+      "file": "bilibili_42640869447-1fps.mp4",
+      "sha256": "934efe28b6e098dc70954fbb6ce74fd4712b2aabef28a4004128c774acc34892",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 512,
+          "height": 288,
+          "r_frame_rate": "1/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "364.000000",
+        "size": "1826949"
+      }
+    },
+    "bilibili_42640869447-matched": {
+      "file": "bilibili_42640869447-matched.mp4",
+      "sha256": "a7df75c6b902864ac0ce3250375259d89ba85984ea15ff0355456e7ce856f3f3",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 640,
+          "height": 360,
+          "r_frame_rate": "4/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "30.042667",
+        "size": "303074"
+      }
+    },
+    "bilibili_42640869447-original": {
+      "file": "bilibili_42640869447.mp4",
+      "sha256": "ba1a91764fd9d545582ac6b8ec0162ca6759d52221ac6f4240eda5cabb2c0938",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1280,
+          "height": 720,
+          "r_frame_rate": "30/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "363.933313",
+        "size": "13045912"
+      }
+    },
+    "bilibili_43863312206": {
+      "file": "bilibili_43863312206-inline.mp4",
+      "sha256": "94807781f61257c20faa10cce8f299d9580864f0ee06497c2e704c01d0811d36",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 512,
+          "height": 288,
+          "r_frame_rate": "1/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "1037.099000",
+        "size": "4812505"
+      }
+    },
+    "bilibili_43863312206-matched": {
+      "file": "bilibili_43863312206-matched.mp4",
+      "sha256": "c9f9a62c8529b8e9adf77e6a5209d100cc71dc9dfb54ce4dfa6d93855cb9145d",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 640,
+          "height": 360,
+          "r_frame_rate": "4/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "30.042667",
+        "size": "812933"
+      }
+    },
+    "bilibili_43880286700": {
+      "file": "bilibili_43880286700.mp4",
+      "sha256": "f858c94b60fdb302605875b20a479359ff34cdf45eb7985d36f2c42b3f7678e5",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 512,
+          "height": 288,
+          "r_frame_rate": "2/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "972.500000",
+        "size": "7075875"
+      }
+    },
+    "bilibili_43880286700-1fps": {
+      "file": "bilibili_43880286700-1fps.mp4",
+      "sha256": "4fdfef4188ab95ce5657f08efdf37bf82cf71c3fa49cf958c743b13264ee56ab",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 512,
+          "height": 288,
+          "r_frame_rate": "1/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "972.429000",
+        "size": "6900016"
+      }
+    },
+    "bilibili_43880286700-matched": {
+      "file": "bilibili_43880286700-matched.mp4",
+      "sha256": "a436df856aac678a4a399245f914d42332eb949a12025ab730f9afa6b56a4fef",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 640,
+          "height": 360,
+          "r_frame_rate": "4/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "30.042667",
+        "size": "400540"
+      }
+    },
+    "bilibili_43997069624": {
+      "file": "bilibili_43997069624-inline.mp4",
+      "sha256": "eddad3bc15ee8296c5e5229b16f57c008897ad171565ca0ef820a1bf4b3bb4ed",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 512,
+          "height": 288,
+          "r_frame_rate": "1/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "885.120000",
+        "size": "4609709"
+      }
+    },
+    "bilibili_43997069624-matched": {
+      "file": "bilibili_43997069624-matched.mp4",
+      "sha256": "e50ea2363a945d9ac6d0ef28d128f5b1a874567b3ce81ff758c4759315aab205",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 640,
+          "height": 360,
+          "r_frame_rate": "4/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "30.042667",
+        "size": "704940"
+      }
+    },
+    "dark-intro": {
+      "file": "dark-intro.mp4",
+      "sha256": "a78ef973b438e918ec704b39d55dbb4da2853b798bf2d9fb51a5264d66e9b79a",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1280,
+          "height": 720,
+          "r_frame_rate": "30/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "24.100000",
+        "size": "771349"
+      }
+    },
+    "moving-control": {
+      "file": "moving.mp4",
+      "sha256": "afd4a3b8e506f9eb009badc05c09a556b8326766cb5f21ec84224861cb6226b8",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 512,
+          "height": 288,
+          "r_frame_rate": "12/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "18.000000",
+        "size": "657279"
+      }
+    },
+    "preflight": {
+      "file": "preflight.mp4",
+      "sha256": "26545cc5357063da8a27cb1a41b8dec093b2dbc14981f1331b5f38c9e83ff30f",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 768,
+          "height": 432,
+          "r_frame_rate": "2/1"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "24.000000",
+        "size": "319142"
+      }
+    }
+  },
+  "results": [
+    {
+      "sample": "audio-control",
+      "model": "glm-4.6v",
+      "status": 400,
+      "error": {
+        "code": "1210",
+        "message": "图片输入格式/解析错误"
+      },
+      "seconds": 0.56,
+      "input_file": "black.mp4",
+      "estimated_cny": null
+    },
+    {
+      "sample": "audio-control",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "**听到的中文原话（连续）：**\n\"……人类智能了。那既然不知道这个函数长什么样，怎么办呢？那就别硬找了，换个思路。我们先从一个简单的例子入手，比如我们知道一些x和y的值，我们想找到y和x的函数关系，你有什么办法呢？有人说这不就是y等于2x……\"（话音在\"y等于2x\"处被截断，背景伴有轻快的纯音乐。）\n\n**具体主题：**\n这是一段科普/教学讲解，主题是\"如何从已知的 x、y 数据点反推它们之间的函数关系\"，即函数拟合/机器学习（神经网络学习函数）的基本思路——先不硬找未知函数的形式，而是用简单例子（如 y=2x）引入，说明怎样由数据推断函数关系。开头\"人类智能了\"应是上一句（如\"模拟/超越人类智能\"之类）的结尾残句。",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 1728,
+        "total_tokens": 2825,
+        "completion_tokens": 1097,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 128,
+          "video_tokens": 1514,
+          "text_tokens": 86
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 901,
+          "text_tokens": 196
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 16.09,
+      "input_file": "black.mp4",
+      "estimated_cny": 0.0043443
+    },
+    {
+      "sample": "bilibili_31183339916-12fps",
+      "model": "glm-4.6v",
+      "status": 200,
+      "answer": "\n主要论点：视频以DeepSeek为引，讲解AI发展脉络，从函数概念出发，阐述符号主义到联结主义的转变，通过线性函数、非线性激活函数的引入，逐步构建神经网络模型，说明AI从“找精确函数”到“近似拟合”的思路转变。\n\n00:39：主体是“符号主义”文字，下方有灰色人群图标。\n02:16：主体是“符号主义 → 联结主义”箭头，两侧有对话框文字。\n04:20：主体是“神经网络”文字，下方有输入层、隐藏层、输出层的图示。\n06:31：主体是“函数 → 神经网络”箭头，下方有“w b”字母。\n08:24：主体是“函数”标题，右侧有“deepseek”字样及系列视频缩略图。\n\n原声短句（00:50左右）：这个世界上的所有逻辑或知识，都可以用一个函数来表示。",
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 875,
+        "completion_tokens_details": {
+          "reasoning_tokens": 663
+        },
+        "prompt_tokens": 52918,
+        "prompt_tokens_details": {
+          "cached_tokens": 6
+        },
+        "total_tokens": 53793
+      },
+      "model_returned": "glm-4.6v",
+      "seconds": 43.3,
+      "input_file": "bilibili_31183339916-12fps.mp4",
+      "estimated_cny": 0.1110764
+    },
+    {
+      "sample": "bilibili_31183339916-12fps",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "视频开篇指出大众想学AI却怕冗长教程的痛点，提出从“函数”这一基础概念讲起。中段解释早期“符号主义”试图寻找精确函数失败，转而介绍现代“联结主义”通过“猜”和“简化”寻找近似解，并演示如何用线性与非线性激活函数拟合数据。结尾将复杂公式可视化为神经网络结构，总结所有知识只为算出参数w和b，并留下悬念。\n\n00:39：画面中央是一个简笔画小人挥手，头顶写着“忘记了。”\n02:16：屏幕显示x和y的对应数值表（如1对应2，2对应4），中间有指向f(x)和y的绿色箭头。\n04:20：坐标系中散布着黑点，一条绿线穿过，右侧显示方程y=0.54x+3.35以及w和b的调节滑块。\n06:31：展示了一个包含x1、x2两个输入节点和一个y输出节点的简单神经网络图，上方是多元函数公式。\n08:24：屏幕上布满多行多列的数字，中央叠加了醒目的橙黄色大字“欲知后事如何”。\n\n00:50 听到旁白念出：“函数”",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 85810,
+        "total_tokens": 88087,
+        "completion_tokens": 2277,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 3971,
+          "video_tokens": 81650,
+          "text_tokens": 189
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 2005,
+          "text_tokens": 272
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 43.92,
+      "input_file": "bilibili_31183339916-12fps.mp4",
+      "estimated_cny": 0.0747959
+    },
+    {
+      "sample": "bilibili_31183339916-1fps",
+      "model": "glm-4.6v",
+      "status": 400,
+      "error": {
+        "code": "1210",
+        "message": "图片输入格式/解析错误"
+      },
+      "seconds": 2.18,
+      "input_file": "bilibili_31183339916-1fps.mp4",
+      "estimated_cny": null
+    },
+    {
+      "sample": "bilibili_31183339916-1fps",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "视频借deepseek走红引出主题：从\"函数\"讲起机器学习。开头断言世间逻辑皆可写成f(x)，以勾股定理、牛顿第二定律演示符号主义；中段说猫狗识别、翻译难写出精确函数，改为\"猜+简化\"：用y=wx+b拟合散点，再叠加激活函数得到非线性，层层嵌套画成神经网络并演示前向传播；结尾串起函数→符号主义→联结主义→线性→非线性→神经网络，点明余下只是求w和b，预告下回分解。\n\n00:39：浅绿背景上一个简笔画小人举着手，头顶手写体\"忘记了。\"，底部字幕\"忘掉所有你曾经熟悉的\"。\n02:16：中央蓝色f(x)由绿色箭头连接左右黑色\"x\"\"y\"两列数字，x为1、2、3、4，y为2、4、6、8。\n04:20：坐标图里散点排成弧形，一条直线明显贴合不上，右侧滑杆w=0.61、b=2.73，绿色公式y=0.61x+2.73。\n06:31：上方公式f(x₁,x₂)=g(w₁x₁+w₂x₂+b)有两个红色下箭头指向w₁、w₂；下方x1、x2两蓝圆连向y蓝圆，标注\"输入层\"\"输出层\"。\n08:24：三列蓝色数字表格（y、x₁、x₂）上叠着大号黄字红边\"欲知后事如何 且听下回分解\"，顶部公式已淡化。\n\n原声短句：约01:03–01:10，插入的黑板讲课片段中可听到英文原声\"Functions describe the world\"（画面字幕依次打出 functions / describe / the wo~~~~~rld）。",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 44914,
+        "total_tokens": 49570,
+        "completion_tokens": 4656,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 3971,
+          "video_tokens": 40754,
+          "text_tokens": 189
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4244,
+          "text_tokens": 412
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 66.79,
+      "input_file": "bilibili_31183339916-1fps.mp4",
+      "estimated_cny": 0.0485024
+    },
+    {
+      "sample": "bilibili_31183339916",
+      "model": "glm-4.6v",
+      "status": 400,
+      "error": {
+        "code": "1210",
+        "message": "图片输入格式/解析错误"
+      },
+      "seconds": 4.16,
+      "input_file": "bilibili_31183339916.mp4",
+      "estimated_cny": null
+    },
+    {
+      "sample": "bilibili_31183339916-matched",
+      "model": "glm-4.6v",
+      "status": 400,
+      "error": {
+        "code": "1210",
+        "message": "图片输入格式/解析错误"
+      },
+      "seconds": 0.83,
+      "input_file": "bilibili_31183339916-matched.mp4",
+      "estimated_cny": null
+    },
+    {
+      "sample": "bilibili_31183339916-matched",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "**主题概括**：这是一期讲解神经网络／深度学习基本原理的科普视频（左上角水印\"飞天闪客\"）。开头先甩出一整面 AI 术语墙（最优化、线性代数、机器学习、CNN、RNN、Transformer 相关词、ChatGPT、Sora、deepseek 等），要求观众\"清空大脑、忘掉旧知识\"；随后用一个简单的 x→y 例子说明线性模型 y=wx+b 无法拟合数据，进而引出\"多输入＋嵌套激活函数\"的神经网络结构，最后以章回体\"欲知后事如何，且听下回分解\"留下悬念。\n\n**逐秒中央画面**\n\n- **第3秒**：画面放大到术语墙中部。中央是黑色大字 **\"deepseek\"**，其下是一张人物视频缩略图，上面压着黄色字 **\"深度学习\"**；周围可见蓝色方框文字：神经网络、CNN、RNN、NLP、飞天闪客、哈哈哈、没发现吧、激活函数、注意力、大模型、预训练、微调、强化学习、ChatGPT、Midjourney、Sora、LLaMA。底部字幕\"就是清空大脑\"。\n- **第9秒**：中央是流程图 **x → f(x) → y**（f(x) 为蓝色，箭头为绿色）；下方两列数字：x 列为 **1、2、3、4**，y 列为 **2、4、6、8**。底部字幕\"比如我们知道一些x和y的值\"。\n- **第15秒**：中央是坐标系散点图（Desmos 界面）：一列茎点状数据点（约 (1,1)、(2,4)、(3,6)、(4,8)、(5,5)、(6,5)、(7,6)、(8,4)、(9,2)、(10,1)），一条绿色直线穿过原点；右侧绿色公式 **y = 0.45 x**，滑块 **w = 0.45**、**b = 0**，左上角 **d = 0**；横轴刻度 0–16，纵轴 1–9。底部字幕\"这里的w和b\"。\n- **第21秒**：中央是公式 **f(x₁, x₂) = g(w₁x₁ + w₂x₂ + b)**，下方为两个蓝色输入节点 **x1、x2** 连向一个输出节点 **y** 的示意图，配红色箭头，标注\"输入层\"\"输出层\"。底部字幕\"像这样\"。\n- **第27秒**：中央是嵌套公式 **y = g(w₃·g(w₁x₁ + w₂x₂ + b₁) + b₂)**，下面三列数字：左列 **42、4.5、22.5、2.1、98、12.2**，中列 **12.3、35.3、34.3、21.4、2.3、44.6**，右列 **51.2、54.1、14.4、15.1、34.1、4.6**，两侧有卡通眼睛图案；此刻橙色大字 **\"欲知后事如何\"** 压在公式上，底部字幕同句。\n\n**仅从声音得知的内容**：男声旁白开头实际说的是\"忘掉所有你曾经熟悉的**或不**……\"，其中\"或不\"（即\"或不熟悉的\"）并未出现在画面字幕中，只能靠听觉得知；此外全程配有轻柔的背景音乐，这也是画面无法传达的。",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 6950,
+        "total_tokens": 18235,
+        "completion_tokens": 11285,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 212,
+          "video_tokens": 6602,
+          "text_tokens": 136
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 10495,
+          "text_tokens": 790
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 144.01,
+      "input_file": "bilibili_31183339916-matched.mp4",
+      "estimated_cny": 0.0360295
+    },
+    {
+      "sample": "bilibili_31183339916-original",
+      "model": "glm-4.6v",
+      "status": 400,
+      "error": {
+        "code": "1210",
+        "message": "图片输入格式/解析错误"
+      },
+      "seconds": 6.39,
+      "input_file": "bilibili_31183339916.mp4",
+      "estimated_cny": null
+    },
+    {
+      "sample": "bilibili_31183339916",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "**内容概括（约170字）**：视频以DeepSeek走红、学AI却怕太长太难为开头，宣布从零讲起。中段以\"函数\"为起点：符号主义把现实抽象成f(x)（如勾股定理、牛顿第二定律），但猫狗识别、翻译写不出显式函数，于是转向联结主义——猜和简化，用y=wx+b拟合数据；线性拟合不了时引入激活函数，再逐层套娃构成神经网络（输入层、隐藏层、输出层）。结尾回顾从函数到神经网络的路径，称剩下知识都只为算出w和b，并留下回分解的悬念。\n\n**各时间点实际画面**：\n- 00:39：满屏蓝色知识点卡片网格（最优化、线性代数、概率论、微积分、机器学习、CNN、RNN、NLP、ChatGPT、Sora、LLama、deepseek等）覆在\"deepseek\"标题上，字幕\"现在你要做的唯一一件事\"。\n- 02:16：上方\"x → f(x) → y\"，下方两列数字x为1、2、3、4，y为2、4、6、8，字幕\"比如我们知道一些x和y的值\"。\n- 04:20：坐标系中散点呈先升后降的弧形，绿色直线y=0.61x+0.88配w、b滑杆，字幕\"不论怎么调整\"。\n- 06:31：公式f(x₁,x₂)=g(w₁x₁+w₂x₂+b)，两个红箭头指向w₁、w₂；下方x1、x2两节点汇入y节点，标\"输入层\"\"输出层\"，字幕\"所以对应的变化就是\"。\n- 08:24：y、x1、x2三列数据表（如42/12.3/51.2），叠加黄色大字\"欲知后事如何\"，字幕\"欲知后事如何\"。\n\n**原声短句**：约08:25处听到\"欲知后事如何，且听下回分解\"。说明：该句与屏幕黄字及字幕一致；我主要依据带烧录字幕的画面审阅，无法独立核验音轨，故按字幕对应旁声引用。",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 173396,
+        "total_tokens": 179003,
+        "completion_tokens": 5607,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 3971,
+          "video_tokens": 169236,
+          "text_tokens": 189
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 5099,
+          "text_tokens": 508
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 104.03,
+      "input_file": "bilibili_31183339916.mp4",
+      "estimated_cny": 0.1538557
+    },
+    {
+      "sample": "bilibili_42640869447-1fps",
+      "model": "glm-4.6v",
+      "status": 400,
+      "error": {
+        "code": "1210",
+        "message": "图片输入格式/解析错误"
+      },
+      "seconds": 1.13,
+      "input_file": "bilibili_42640869447-1fps.mp4",
+      "estimated_cny": null
+    },
+    {
+      "sample": "bilibili_42640869447-1fps",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "**内容概括（约150字）**\n视频先指\"受苦比解决问题容易\"，因受苦无需选择，故多人苦熬。中段以1967狗实验及2016反转说明：趴下乃大脑默认，非习得；真正学到的是能关电者\"我做了它变了\"，即赢一次。再以大鼠实验佐证先赢可免疫无助，但须亲手且觉察控制，运气代劳不算。结尾呼吁挑难事彻底赢一回，累积该记忆，低谷时再赢一次。\n\n**五个时间点的实际画面**\n- 00:25 — 章节页：左侧\"01 为什么会趴下 SELIGMAN & MAIER · 1967\"，右侧细线圆环带十字准星。\n- 01:27 — 章节页：左侧\"03 反转 MAIER & SELIGMAN · 2016\"，右侧圆环准星、中心亮点。\n- 02:47 — 标题\"AFTER\"下横排三只线描大鼠，标签\"逃跑／社交／受惊\"，底部字幕\"太害怕变成这样\"。\n- 04:11 — 居中白字\"算数的赢 只有一种\"，背景隐约椭圆轮廓。\n- 05:23 — 左上\"ALL YOURS 你自己打下来的\"，橙色上升阶梯顶端插旗，一橙点停于台阶，底字幕\"你会发现\"。\n\n**原声说明**\n无法可靠区分独立旁白原声，全片语句均以屏幕字幕呈现（如00:02字幕\"受苦比解决问题更容易\"），未见可确证的配音短句，故此处仅依据屏幕文字。",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 28654,
+        "total_tokens": 32117,
+        "completion_tokens": 3463,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 2543,
+          "video_tokens": 25922,
+          "text_tokens": 189
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 3089,
+          "text_tokens": 374
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 54.92,
+      "input_file": "bilibili_42640869447-1fps.mp4",
+      "estimated_cny": 0.0322733
+    },
+    {
+      "sample": "bilibili_42640869447",
+      "model": "glm-4.6v",
+      "status": 400,
+      "error": {
+        "code": "1210",
+        "message": "图片输入格式/解析错误"
+      },
+      "seconds": 4.26,
+      "input_file": "bilibili_42640869447.mp4",
+      "estimated_cny": null
+    },
+    {
+      "sample": "bilibili_42640869447-matched",
+      "model": "glm-4.6v",
+      "status": 400,
+      "error": {
+        "code": "1210",
+        "message": "图片输入格式/解析错误"
+      },
+      "seconds": 0.78,
+      "input_file": "bilibili_42640869447-matched.mp4",
+      "estimated_cny": null
+    },
+    {
+      "sample": "bilibili_42640869447-matched",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "**主题概括**\n该样本是一支以极简线稿动画讲解心理学“习得性无助”实验的短片：从1967年Seligman与Maier的狗电击实验（“为什么会趴下”），到2016年Maier与Seligman用大鼠做的反转实验（“Tail Shock / Wheel‑Turn Escape”），论证“不是所有赢都有用”——只有当大脑把胜利记录为“是我做的、它变了”（可控归因）时，赢才算数，否则“这次赢就白赢了”；结尾以金色阶梯与旗帜鼓励观众“去赢一回”，让成果真正属于自己（ALL YOURS）。\n\n**按序号描述指定时刻的中央画面主体及可辨文字/数字**\n\n- **第3秒**：画面左半为章节标题文字，右半为一个十字准星/靶心线条图（同心圆加十字线，中心有亮点）。可辨文字：“01”“为什么会趴下”“SELIGMAN & MAIER · 1967”（右上角另有水印“馒头你好香 bilibili”）。\n- **第9秒**：中央偏右为一个橙色细线圆环/弧线轮廓，背景近全黑；左侧仅有淡色编号“03”及一条短横线，无其他清晰文字。\n- **第15秒**：中央为一个长方形实验箱线稿：左侧老鼠处标“通电”，右侧标“安全”，中间有竖直隔板，上方一条虚线抛物线轨迹被红色“×”截断。下方字幕“放进能逃的箱子，学不会逃”，左下角小字“04 这一次有多大用”。\n- **第21秒**：画面极暗，中央隐约可见大脑轮廓线稿，正中为一行小字“算数的赢”，左下角小字“05 不是什么赢都有用”。\n- **第27秒**：中央为一条向右上方攀升的金色阶梯折线，顶端插一面三角旗，背景隐约有大脑轮廓。左上文字“ALL YOURS / 你自己打下来的”，下方字幕“等你真正赢下来的那天”，左下角小字“06 去赢一回”。\n\n**仅从声音得知的内容**\n无法提供：所给材料仅为顺序帧画面，不含可独立解析的音轨信息；且画面字幕已承载全部可读文本，故没有一条能确证“仅来自声音、又与画面区分”的内容。若原声存在旁白或配乐，此处无法确认，特此写明。",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 6950,
+        "total_tokens": 10451,
+        "completion_tokens": 3501,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 212,
+          "video_tokens": 6602,
+          "text_tokens": 136
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 2961,
+          "text_tokens": 540
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 54.14,
+      "input_file": "bilibili_42640869447-matched.mp4",
+      "estimated_cny": 0.0150127
+    },
+    {
+      "sample": "bilibili_42640869447-original",
+      "model": "glm-4.6v",
+      "status": 200,
+      "answer": "\n主要论点：视频通过狗、老鼠的实验，说明持续痛苦易让人/动物陷入“无助”，而“赢一次”（自己亲手做、结果改变、清楚因果）能建立掌控感，帮助应对困境，强调主动赢一次的重要性。  \n00:25 主体：文字“不是大道理 也不是勇气”  \n01:27 主体：文字“五十年的误会”  \n02:47 主体：文字“如果让它 先赢一次呢？”  \n04:11 主体：文字“不是什么赢都有用”  \n05:23 主体：文字“去赢一回”  \n原声短句：受苦 比解决问题更容易（约00:04，依据屏幕文字，原声对应）",
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 707,
+        "completion_tokens_details": {
+          "reasoning_tokens": 544
+        },
+        "prompt_tokens": 72262,
+        "prompt_tokens_details": {
+          "cached_tokens": 2
+        },
+        "total_tokens": 72969
+      },
+      "model_returned": "glm-4.6v",
+      "seconds": 48.62,
+      "input_file": "bilibili_42640869447.mp4",
+      "estimated_cny": 0.1487628
+    },
+    {
+      "sample": "bilibili_42640869447-original",
+      "model": "qwen3.8-omni-flash",
+      "status": null,
+      "error": "HTTPSConnectionPool(host='cn-beijing.maas.qianwenaiapi.com', port=443): Read timed out. (read timeout=240)",
+      "seconds": 242.0,
+      "input_file": "bilibili_42640869447.mp4",
+      "estimated_cny": null
+    },
+    {
+      "sample": "bilibili_42640869447",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "**概括（约160字）：** 开头说受苦比解决问题容易，因为受苦不用做任何事；但让人重新站起来的是\"赢一次\"。中段回顾1967年狗电击实验：趴下其实是大脑默认设置，并非学来的\"无助\"；真正学到东西的是能关电的那只狗，它记住了\"我做了，它变了\"。大鼠实验进一步表明，先赢一次能免疫后来的无助，但必须是亲手促成的改变，且要求可从1/4圈逐步加到4圈。结尾说低谷仍会再来，但想起上次赢过就能再赢一次；你不必解决所有问题，只需先赢一次。\n\n**五个时间点实际所见：**\n- 00:25：左侧章节标题\"01 为什么会趴下\"及小字\"SELIGMAN & MAIER · 1967\"，右侧为圆形十字准星图形。\n- 01:27：左侧\"03 反转\"及小字\"MAIER & SELIGMAN · 2016\"，右侧同样的准星圆环。\n- 02:47：左上\"AFTER 被不可控的电\"，下方三个线描大鼠图标，分别标注\"逃跑 ESCAPE／社交 SOCIAL／受惊 FEAR\"，底部字幕\"大鼠会变成这样：\"。\n- 04:11：画面中央大号白字\"这次赢 就白赢了\"，背景隐约可见大脑轮廓与\"停工 OFF\"标签。\n- 05:23：左上\"ALL YOURS 你自己打下来的\"，一条金色阶梯线升至右上角的旗帜，字幕\"等你真正赢下来的那天\"。\n\n**原声说明：** 我仅能依据画面帧，无法可靠区分原声，故不声称\"听到\"；若以屏幕字幕为准，约00:03处出现短句\"受苦比解决问题更容易\"。",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 125038,
+        "total_tokens": 129649,
+        "completion_tokens": 4611,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 2543,
+          "video_tokens": 122306,
+          "text_tokens": 189
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4198,
+          "text_tokens": 413
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 78.98,
+      "input_file": "bilibili_42640869447.mp4",
+      "estimated_cny": 0.1124801
+    },
+    {
+      "sample": "bilibili_43863312206",
+      "model": "glm-4.6v",
+      "status": 200,
+      "answer": "\n### 主要论点概括  \n视频剖析“优绩主义”的运作逻辑（努力→成绩→回报→价值）及其社会危害，指出年轻人以“捷径派”“退出派”“转移派”反抗却难破局，揭示其阶级固化本质，结尾呼吁清醒认知无法真正逃离。  \n\n\n### 5个时间点观察  \n01:12：主体为“优绩主义 Meritocracy”文字与迈克尔·扬肖像，显眼文字“优绩主义”“Meritocracy”“迈克尔·扬 英国社会学家”。  \n04:08：主体为“Part II 否定努力”标题，显眼文字“Part II 否定努力”。  \n07:57：主体为“转移派”界面，显眼文字“转移派”“身体”图标。  \n11:55：主体为“但，普通人呢？”文字，显眼文字“但，普通人呢？”。  \n15:23：主体为“醒醒吧，朋友”文字，显眼文字“醒醒吧，朋友”。  \n\n\n### 原声短句（可靠原声）  \n“但社会终究是优绩的”（约15:26，依据屏幕文字与语境判断为原声）",
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 865,
+        "completion_tokens_details": {
+          "reasoning_tokens": 610
+        },
+        "prompt_tokens": 65772,
+        "prompt_tokens_details": {
+          "cached_tokens": 6
+        },
+        "total_tokens": 66637
+      },
+      "model_returned": "glm-4.6v",
+      "seconds": 74.36,
+      "input_file": "bilibili_43863312206-inline.mp4",
+      "estimated_cny": 0.1367244
+    },
+    {
+      "sample": "bilibili_43863312206-matched",
+      "model": "glm-4.6v",
+      "status": 200,
+      "answer": "\n### 主题概括  \n视频围绕“信息社会的内卷”展开，结合字节跳动实习生投毒事件等案例，探讨职场竞争、社会议题（如健康主义、情色需求）等话题。  \n\n\n### 按序号描述指定秒数内容  \n1. **第3秒**：中央画面主体为穿浅绿色上衣的男性；能辨认的文字是“那我有个遗憾的消息”。  \n2. **第9秒**：中央画面主体为网页截图；能辨认的文字有标题“精致利己主义如何制造‘神人’？”，下方文字“在互联网上完成各种离谱的骚操作 比如24年有个字节实习生投毒事件”。  \n3. **第15秒**：中央画面主体为文字内容；能辨认的文字是“给我一场压倒性的胜利吧。不是小打小闹的进步，是那种能让所有人闭嘴，让自己眼眶发热的大获全胜。我太需要一枚沉甸甸的世俗勋章，把过往所有的自我怀疑和深夜辗转，一次性砸的粉碎。” 下方还有“不是小打小闹的进步”。  \n4. **第21秒**：中央画面主体为健身的男性；能辨认的文字是“1. 健康主义 2. 情色需求”，下方文字“二是女性更加正视自己的情色需求”。  \n5. **第27秒**：中央画面主体为穿警服的男性；能辨认的文字是“是啊 我已经放下了”。  \n\n\n### 仅从声音得知的内容  \n画面与声音结合紧密，未提供独立于画面的声音信息，无法单独从声音区分出具体内容。",
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 1028,
+        "completion_tokens_details": {
+          "reasoning_tokens": 674
+        },
+        "prompt_tokens": 9239,
+        "prompt_tokens_details": {
+          "cached_tokens": 2
+        },
+        "total_tokens": 10267
+      },
+      "model_returned": "glm-4.6v",
+      "seconds": 19.24,
+      "input_file": "bilibili_43863312206-matched.mp4",
+      "estimated_cny": 0.0123214
+    },
+    {
+      "sample": "bilibili_43863312206-matched",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "**主题概括**：这是一段社会评论/解说类短视频的拼接样本，核心话题是\"信息社会的内卷\"及其引发的青年心态：先由出镜博主提出信息社会的内卷比农耕社会更复杂，接着以2024年字节跳动实习生（田柯宇）删除/破坏大模型事件为例，引出\"渴望一场压倒性胜利\"的普遍情绪，随后转入\"健康主义\"\"情色需求\"两个并列议题（提及1973年石油危机背景），最后用电影片段和\"社会终究是优绩的\"收束，整体是对当下竞争焦虑与精致利己现象的评述。\n\n**逐秒描述**\n\n- **第3秒**：画面中央是一名黑色蓬松短发、穿浅绿色卫衣的年轻男子，在居家厨房/客厅环境中对镜头说话。可辨文字：左侧黄白叠加字\"信息社会的内卷，比农耕社会还要复杂\"，底部字幕\"信息社会的内卷\"。\n- **第9秒**：中央是一张社交平台帖子截图（白底）。可辨文字：标题\"字节一个实习生，把公司所有 lite 的模型都删了\"，标签\"字节跳动 字节 阿里 腾讯\"，按钮\"我来爆个料\"，\"脉脉热榜 第2名 腾讯\"，互动数\"153、235、76\"，正文提到\"田姓实习生\"\"Huggingface（HF）平台的漏洞\"等；底部字幕\"比如24年有个字节实习生投毒事件\"。\n- **第15秒**：中央是一段白色大字引文，背景为虚化暗色场景（人物/环境无法辨认）。引文可辨：\"给我一场压倒性的胜利吧。不是小打小闹的进步，是那种能让所有人闭嘴，让自己眼眶发热的大获全胜。我太需要一枚沉甸甸的世俗勋章，把过往所有的自我怀疑和深夜辗转，一次性砸的粉碎。\"底部字幕\"不是小打小闹的进步\"。\n- **第21秒**：中央是一张黑白照片，一名男子俯身握六角哑铃做力量训练、张口用力。叠加文字\"1. 健康主义\"\"2. 情色需求\"，底部字幕\"我们先来说第一个\"。\n- **第27秒**：中央是电影片段：一名穿浅蓝警服衬衫、打领带的男子在快餐柜台前用纸杯喝饮料，台后一名短发女子倚着柜台，背景有调味瓶和红色可乐标识。底部字幕\"是啊 我已经放下了\"。\n\n**仅从声音得知的内容**：全程为同一名男性以解说口吻连续叙述（包括读出引文和电影台词\"是啊，我已经放下了\"）。但由于该视频所有旁白均配有与语音一致的烧录字幕/叠加文字，声音信息基本都能与画面对应，严格来说无法分离出画面之外的独有内容；唯一只能靠听觉确认的是讲述者的男声及其连贯的解说语气。",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 6950,
+        "total_tokens": 13955,
+        "completion_tokens": 7005,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 212,
+          "video_tokens": 6602,
+          "text_tokens": 136
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 6373,
+          "text_tokens": 632
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 97.38,
+      "input_file": "bilibili_43863312206-matched.mp4",
+      "estimated_cny": 0.0244735
+    },
+    {
+      "sample": "bilibili_43863312206",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "视频称2026年热点多是对\"优绩主义\"创伤的回应，提出\"努力—成绩—回报—价值\"四部曲，追溯至迈克尔·扬与东亚农耕内卷。中段分析三种反抗：捷径派（\"大结果\"、字节实习生投毒、赌博）、退出派（大水理论、退出仍被嘲讽）、转移派（薄肌理论、健康主义、男色经济）。结尾指这些片面反抗终被收编，人沦为\"参与派\"，预告下篇谈人的价值。\n\n01:12：博主在厨房出镜，画面叠黄白字幕\"信息社会的内卷，比农耕社会还要复杂\"。\n04:08：网页截图，标题\"字节一个实习生，把公司所有lite的模型删了\"，下有\"字节跳动 字节 阿里 腾讯\"标签及153/239/78数据。\n07:57：黑底白字长引文\"给我一场压倒性的胜利吧……一次性砸得粉碎\"，底部字幕\"是那种能让所有人闭嘴\"。\n11:55：70年代加油站老影像，叠字\"1. 健康主义 2. 情色需求\"，右上角\"JONES FILM COLLECTION AT SMU\"。\n15:23：\"优绩主义四部曲\"图表，努力、成绩被红叉划掉，下方挂\"捷径派/转移派/退出派\"标签。\n\n原声短句：约00:39听到旁白说\"东亚内卷是被风吹出来的\"。",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 81612,
+        "total_tokens": 84419,
+        "completion_tokens": 2807,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 7261,
+          "video_tokens": 74162,
+          "text_tokens": 189
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 2464,
+          "text_tokens": 343
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 45.94,
+      "input_file": "bilibili_43863312206-inline.mp4",
+      "estimated_cny": 0.0728685
+    },
+    {
+      "sample": "bilibili_43880286700-1fps",
+      "model": "glm-4.6v",
+      "status": 200,
+      "answer": "\n视频主要探讨AI时代程序员职业发展，分析AI对行业冲击、学习路径（大厂/读研/创业）、核心能力（信息检索、AI工具运用等），主张从“码农”进化为“工程师”，结合案例（如DeepSeek、薪资数据）论证。  \n\n01:08：代码编辑器界面，显示Python代码（如`root.title(\"Sourcecodest\")`）。  \n03:53：招聘信息界面，显示“AI Agent开发工程师”等职位。  \n07:27：幻灯片“计算机的三岔口：大厂、读研、创业”。  \n11:10：图表“2026年月收入TOP10本科专业”。  \n14:25：幻灯片“学ai、用ai、做ai”。  \n\n原声短句（约0:00）：“AI出来以后”。",
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 702,
+        "completion_tokens_details": {
+          "reasoning_tokens": 519
+        },
+        "prompt_tokens": 73373,
+        "prompt_tokens_details": {
+          "cached_tokens": 2
+        },
+        "total_tokens": 74075
+      },
+      "model_returned": "glm-4.6v",
+      "seconds": 66.14,
+      "input_file": "bilibili_43880286700-1fps.mp4",
+      "estimated_cny": 0.1509548
+    },
+    {
+      "sample": "bilibili_43880286700-1fps",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "视频开头自嘲AI时代程序员的归宿，接着访谈985本科进大厂的小八。他区分软工与计科，主张自上而下的实践学习（大一做ChatGPT镜像站、卖GPT账号），认为程序员价值从敲代码转向方案设计与决策，并把就业、读研、创业类比理财的风险收益。结尾归纳信息检索、善用AI与Agent等五大核心能力，建议“学AI、用AI、做AI”。\n\n- 01:08：画面为四列知识结构图（公共基础/理论基础/技术与方法/应用），含数学基础、计算机科学基础、编程基础等条目，字幕称软件工程是计算机科学的子学科。\n- 03:53：显示ChatGPT镜像站界面，模型下拉列表有GPT-5.6 Thinking、Instant、Claude+Gemini模型等，右栏列出Gemini-3.5-Flash、Claude-Sonnet-4.6，字幕为“我大一就做了一个ChatGPT的镜像网站”。\n- 07:27：左右两张新闻截图并排，左侧是微软与XBOX大楼照片配裁员相关文字，右侧标题为“AI时代程序员转型趋势报告：不再死守写代码，新岗位平均年薪可达45.6万元”。\n- 11:10：幻灯片“职业选择就像理财：看清你的目标与风险”，“1.求安稳·考公考编路线”被红圈圈出，右侧为“2.拼高薪·大城市就业路线”。\n- 14:25：幻灯片“学计算机必须建立的5大核心能力”，第2条“善用AI与Agent”被红圈标出，下方列有Codex、Claude、DeepSeek Harness等工具名。\n\n原声短句：约00:08处听到男声说“我已经一年多没有手写过代码了”。",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 76837,
+        "total_tokens": 81684,
+        "completion_tokens": 4847,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 6806,
+          "video_tokens": 69842,
+          "text_tokens": 189
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4444,
+          "text_tokens": 403
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 74.39,
+      "input_file": "bilibili_43880286700-1fps.mp4",
+      "estimated_cny": 0.0745565
+    },
+    {
+      "sample": "bilibili_43880286700",
+      "model": "glm-4.6v",
+      "status": 400,
+      "error": {
+        "code": "1210",
+        "message": "图片输入格式/解析错误"
+      },
+      "seconds": 3.16,
+      "input_file": "bilibili_43880286700.mp4",
+      "estimated_cny": null
+    },
+    {
+      "sample": "bilibili_43880286700-matched",
+      "model": "glm-4.6v",
+      "status": 400,
+      "error": {
+        "code": "1301",
+        "message": "系统检测到输入或生成内容可能包含不安全或敏感内容，请您避免输入易产生敏感内容的提示语，感谢您的配合。"
+      },
+      "seconds": 2.16,
+      "input_file": "bilibili_43880286700-matched.mp4",
+      "estimated_cny": null
+    },
+    {
+      "sample": "bilibili_43880286700-matched",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "**主题概括**：该样本是一位教育/求职类博主（左上角水印\"@常见老石 视频播客\"）关于\"计算机专业学习与AI时代职业规划\"的分享剪辑：先展示计算机科学本科知识体系地图，再结合软件工程大学排名和课堂PPT谈\"自下而上\"学习与大一做ChatGPT镜像站的经历，接着引用《AI时代程序员转型趋势报告》讨论大模型对程序员就业的冲击，最后给出\"求安稳考公编\"与\"拼高薪进大厂\"两条职业路线，以及\"学计算机必须建立的5大核心能力\"。\n\n**逐秒画面描述**\n\n- **第3秒**：白底四栏PPT知识地图，栏目标题为\"公共基础／理论基础／技术与方法／应用\"。可辨文字包括：数学基础（高等数学、线性代数、概率论、数理统计、大学物理、计算方法）、外语基础（大学英语）、计算机科学基础（数据结构、计算机组成原理、离散数学、操作系统、计算机网络）、编程基础（计算机高级语言程序设计、面向对象程序设计）、计算机科学理论与方法（编译原理、算法设计与分析、大数据系统、人工智能、计算方法、计算机系统、软件工程、图像处理与分析、机器学习A/B、智能优化理论与方法、算法综合、系统能力培养综合实践）、计算机科学与技术应用（网络空间安全概论、C++高阶设计、高性能计算、数据可视化、深度学习基础、计算机图形学、车联网技术、区块链与未来网络、智能感知与无人系统等）。字幕：\"计算机芯片相关的知识\"\"也就是说软件工程其实是计算机科学的一个分支\"。\n\n- **第9秒**：左侧为表格\"2026年ABC中国大学专业排名——软件工程\"，可辨行如：1 清华大学（北京，A+）、2 北京大学、3 浙江大学、4 上海交通大学、5 电子科技大学、6 哈尔滨工业大学、7 华中科技大学、8 北京航空航天大学等，含排名、学校名称、省份、星级列；右侧一台HP显示器播放蓝色\"目录 contents\"课件：4.1 存储器概述、4.2 主存储器、4.3 高速缓冲存储器、4.4 辅助存储器、4.5 常见问题和思路。字幕：\"自下而上的学习快很多\"\"我大一就做了一个ChatGPT的镜像网站\"\"有了几千用户\"。\n\n- **第15秒**：整屏文章截图，标题\"AI时代程序员转型趋势报告：不再死守写代码，有新岗位的平均年薪可达45.6万元\"，时间\"2025年9月18日 18:23\"。左侧列GDC 2026游戏行业调查数据（约40%的人在工作中使用生成式AI、55%认为AI对游戏业产生负面影响、64%被裁开发者仍未找到另一份工作、68%因失业心理受影响、81%仍在做PC游戏、虚拟现实开发比例从8%降至3%），下方配微软大楼与XBOX标志图；右侧正文谈程序员转型与45.6万元年薪。字幕：\"一边就是鼓吹all in大模型\"\"人人冲AI\"\"那你站在一线做AI应用的视角\"。\n\n- **第21秒**：PPT\"职业选择就像理财：看清你的目标与风险\"，副标题\"存银行、买国债还是高风险投资——风险、收益与辛苦程度各不相同\"。左栏\"1. 求安稳·考公考编路线\"（目标：不求大富大贵，追求稳定安逸；建议：读研提升学历背书；行动：在校多拿荣誉，早早规划备考），右栏\"2. 拼高薪·大城市就业路线\"（目标：冲击高薪，成为大厂/职场精英；建议：早早准备实战就业；方向：国企vs私企（含外企），紧扣招聘核心逻辑）。此刻\"1. 求安稳·考公考编路线\"被红色手绘圆圈圈出。字幕：\"如果你想要安安稳稳的有一份工作\"\"不求大富大贵\"\"大概率你适合考公考编路线\"。\n\n- **第27秒**：PPT\"学计算机必须建立的5大核心能力\"：1. 信息检索能力（穿透复杂信息，精准锁定答案；工具：善用Google+先进AI）；2. 善用AI与Agent（自动化，多问AI；工具：Codex、Claude、DeepSeek Harness；模型：GPT、Claude、DeepSeek、Kimi）；3. 超强行动力（拒绝空想，动起来；实战完善，进步）；4. 紧跟时事趋势（顺应大势，不逆版本）；5. 认清定位（拒割）（认清天赋学历，选对赛道：双非→全栈+AI；985/211→AI Agent；强→算法研发）。该时刻画面为纯文字，24–26秒出现的红色圈注已消失。字幕：\"如果手法不够\"\"可以推荐国内用DeepSeek Harness\"。\n\n**仅从声音得知的内容**：画面全程无人物出镜且字幕基本同步转写了旁白，因此语音内容大多可由字幕印证；唯一只能靠听觉获得的信息是说话人特征——音频中除男声主讲外，开头有女声简短应答\"嗯\"，中段\"一边就是鼓吹all in大模型……\"一句也由女声说出，表明这是男女对话/访谈式录音，这一点无法从画面分辨。",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 6950,
+        "total_tokens": 20532,
+        "completion_tokens": 13582,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 212,
+          "video_tokens": 6602,
+          "text_tokens": 136
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 12444,
+          "text_tokens": 1138
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 172.27,
+      "input_file": "bilibili_43880286700-matched.mp4",
+      "estimated_cny": 0.0422314
+    },
+    {
+      "sample": "bilibili_43880286700",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "**内容概括（约170字）**\n开场借\"AI出来后程序员的归宿\"自嘲，小八称一年多不手写代码，核心转为方案设计与决策。中段辨析软工与计科、自上而下与自下而上学习的差异，举例大一手写ChatGPT镜像站、自动化注册卖GPT账号赚第一桶金、凭AI项目获小米等实习；又把就业、读研、创业比作理财，分析风险与适配人群。结尾列出五大核心能力，以\"学AI、用AI、做AI\"和金句收束。\n\n**时间点观察**\n- 01:08：四栏知识结构图（公共基础／理论基础／技术与方法／应用），含\"数学基础\"\"计算机科学基础\"\"计算机科学理论和方法\"\"计算机科学与技术应用\"等方框，字幕为\"也就是说软件工程其实是\"。\n- 03:53：左右分屏，左侧\"2026年ABC中国大学专业排名（软件工程）\"表格（清华、北大等），右侧显示器蓝色课件\"目录 CONTENTS\"，列4.1存储器概述、4.2主存储器、4.3高速缓冲存储器、4.4辅助存储器、4.5常见问题和故障处理。\n- 07:27：左侧黑底GDC 2026报告文字（如\"33%的游戏开发者失去了工作\"）配两张楼宇照片（其一带绿色NVIDIA标识），右侧新闻截图标题\"AI时代程序员转型趋势报告：不再死守写代码，有新岗位的平均年薪可达45.6万元\"。\n- 11:10：PPT页\"职业选择就像理财：看清你的目标与风险\"，副题\"存银行、买国债还是高风险投资——风险、收益与辛苦程度各不相同\"，\"1.求安稳·考公考编路线\"被红圈圈出，旁列\"2.拼高薪·大城市就业路线\"。\n- 14:25：PPT页\"学计算机必须建立的5大核心能力\"，逐条为信息检索能力、善用AI与Agent、超强行动力、紧跟时事趋势、认清定位（拒绝），第二条被红圈圈出，字幕提及Codex、Claude、DeepSeek Harness。\n\n**原声短句**\n约15:53处的\"学AI、用AI、做AI\"。说明：我仅能依据与配音同步的画面字幕确认此句，无法直接听辨音频原件。",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 146533,
+        "total_tokens": 154582,
+        "completion_tokens": 8049,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 6806,
+          "video_tokens": 139538,
+          "text_tokens": 189
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 7527,
+          "text_tokens": 522
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 121.85,
+      "input_file": "bilibili_43880286700.mp4",
+      "estimated_cny": 0.1389587
+    },
+    {
+      "sample": "bilibili_43997069624",
+      "model": "glm-4.6v",
+      "status": 200,
+      "answer": "\n### 主要论点概括  \n视频分析美国联邦政府腐败难被追究的系统性原因，包括法律对“贿赂”与“答谢”的模糊界定、政治压力干预调查、复杂案件调查周期长、案件被撤、总统赦免权滥用等，结合特朗普时期检察官离职、卡罗尔案、斯奈德案等实例，指出腐败的隐蔽性与制度性漏洞。  \n\n\n### 5个时间点观察  \n01:01：演讲者，字幕“作为凯特吉尔伯特 原来美国司法部”，界面有演讲者及左侧图片。  \n03:32：演讲者，字幕“克拉伦斯托马斯法官被曝光了长达20年的隐秘利益网络”，界面有演讲者及左侧法官图片。  \n06:47：演讲者，字幕“大法官卡瓦诺认为联邦刑法只禁止事前说妥的受贿叫bribery 不禁止事后的答谢gratitude”，界面有演讲者。  \n10:10：演讲者，字幕“假如不是在搞那种传统腐败的 大概似乎能够抓到那么一两个”，界面有演讲者。  \n13:07：演讲者，字幕“所以为什么现在有90%的美国老百姓 认为美国政府腐败透顶”，界面有演讲者。  \n\n\n### 原声短句（依据屏幕文字）  \n在01:00左右，演讲者说“有deep state有深层政府”（字幕显示）。",
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 1065,
+        "completion_tokens_details": {
+          "reasoning_tokens": 756
+        },
+        "prompt_tokens": 70709,
+        "prompt_tokens_details": {
+          "cached_tokens": 2
+        },
+        "total_tokens": 71774
+      },
+      "model_returned": "glm-4.6v",
+      "seconds": 61.24,
+      "input_file": "bilibili_43997069624-inline.mp4",
+      "estimated_cny": 0.1478048
+    },
+    {
+      "sample": "bilibili_43997069624-matched",
+      "model": "glm-4.6v",
+      "status": 200,
+      "answer": "\n### 主题概括  \n视频围绕美国司法部官员凯特吉尔伯特的经历，探讨政府腐败调查中的法律困境与挑战。  \n\n\n### 指定秒数画面及文字描述  \n1. **第3秒**：中央画面主体为穿蓝色T恤的男子；左侧有《纽约时报》文章截图，文字为 *“I Prosecuted Government Corruption. We're in Trouble.”*，下方中文字幕“作者是凯特吉尔伯特 原来美国司法部”。  \n2. **第9秒**：中央画面主体为穿蓝色T恤的男子；下方字幕“我不自证其罪 宪法保护的”。  \n3. **第15秒**：中央画面主体为穿蓝色T恤的男子；下方字幕“几百万几百万的利益输送 非常难抓”。  \n4. **第21秒**：中央画面主体为穿蓝色T恤的男子；下方字幕“都可以说是感谢金”。  \n5. **第27秒**：中央画面主体为穿蓝色T恤的男子；下方字幕“第三个太复杂的也别查 因为5年的追诉期”。  \n\n\n### 声音信息  \n从声音可知，内容涉及美国司法中腐败调查的法律困境，提及“不自证其罪”“5年追诉期”等法律概念，分析腐败案件调查的难点。",
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 832,
+        "completion_tokens_details": {
+          "reasoning_tokens": 542
+        },
+        "prompt_tokens": 9239,
+        "prompt_tokens_details": {
+          "cached_tokens": 2
+        },
+        "total_tokens": 10071
+      },
+      "model_returned": "glm-4.6v",
+      "seconds": 18.48,
+      "input_file": "bilibili_43997069624-matched.mp4",
+      "estimated_cny": 0.0117334
+    },
+    {
+      "sample": "bilibili_43997069624-matched",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "**主题概括**：这是一段中文时政评论视频（B站\"波士顿圆脸\"）。博主出镜解说《纽约时报》一篇署名凯特·吉尔伯特（Kate Gilbert，美国司法部民权司前代理副司长、资深联邦检察官）的文章《I Prosecuted Government Corruption. We're in Trouble.》，借其经历谈美国起诉政府腐败之难：嫌疑人可援引\"不自证其罪\"、无罪推定\"装死\"；联邦层级利益输送金额巨大难抓；州一级可将受贿说成\"感谢金\"；以及5年追诉期使复杂案件难以追究等。\n\n**各时刻画面描述**：\n\n- **第3秒**：中央为戴眼镜、穿蓝色T恤的男子对镜头说话；画面左侧叠加《纽约时报》观点版截图，可辨认英文标题\"I Prosecuted Government Corruption. We're in Trouble.\"、署名\"KATE GILBERT\"及插图（一只手压在书上、书下有老鼠）；底部黄色字幕\"民权司的代理副司长与资深的联邦检察官\"；右上角水印\"波士顿圆脸 bilibili\"。\n- **第9秒**： NYT截图已消失；男子双手在胸前合十作揖状、张口说话；字幕为\"我不自证其罪 宪法保护的\"；背景可见书架、白帘、灰墙，除水印外无其他可辨文字。\n- **第15秒**：男子正面说话，神情严肃；字幕\"几百万几百万的利益输送 非常难抓\"（含数字词\"几百万\"）；无其他文字。\n- **第21秒**：男子双手抬起、掌心朝向镜头做解释手势；字幕\"都可以说是感谢金\"。\n- **第27秒**：男子继续说话，视线略向上；字幕\"当初设计的时候 美国的国父认为\"；此刻画面无数字（数字\"5\"出现在此前24–26秒字幕\"因为5年的追诉期\"中）。\n\n**仅从声音得知的内容**：全片无背景音乐，只有该男子的普通话解说，语速快、带口语和讽刺语气；可听到字幕未完整呈现的语气成分，如\"我可以援引，**哎**，我不自证其罪，宪法保护的**是吧**\"中的\"哎\"\"是吧\"。由于字幕基本同步转写了讲话内容，其余语义信息无法仅凭声音与画面区分。",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 6950,
+        "total_tokens": 14662,
+        "completion_tokens": 7712,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 212,
+          "video_tokens": 6602,
+          "text_tokens": 136
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 7200,
+          "text_tokens": 512
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 100.35,
+      "input_file": "bilibili_43997069624-matched.mp4",
+      "estimated_cny": 0.0263824
+    },
+    {
+      "sample": "bilibili_43997069624",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "**内容概括（约178字）**：开头引《纽约时报》前司法部检察官吉尔伯特文章：特朗普二任期把公务员改政治任命，大批反腐检察官离职，五年内难回。中段析原因：体制外薪酬高5-20倍、执业资格风险、联邦腐败多为纸面腐败需三五年调查；举托马斯收豪华礼物、斯奈德案6比3区分受贿与答谢、CIA特工侵吞金条、梅嫩德斯藏现金金条、特朗普卖特赦等例。结尾称九成民众认为政府腐败，制度性障碍使反腐无望。\n\n**五个时间点的实际画面**：\n- 01:01：左侧为《纽约时报》专栏截图，标题\"I Prosecuted Government Corruption. We're in Trouble.\"，配手与书的插画；右侧蓝T恤戴眼镜主讲人；底部黄字幕\"作者是凯特吉尔伯特 原来美国司法部\"；右上\"波士顿圆脸 bilibili\"水印。\n- 03:32：主讲人双手抬至脸侧比划，背景为书架、窗帘、白墙与砖纹墙；黄字幕\"我不自证其罪 宪法保护的\"；无叠加图片，左上角有时间码。\n- 06:47：主讲人正面讲话、右手微抬；黄字幕\"几百万几百万的利益输送 非常难抓\"；左侧书架上可见成排书籍；无插图。\n- 10:10：主讲人双手张开做手势；黄字幕在\"都不算受贿\"与\"都可以说是感谢金\"之间切换；室内背景不变，无叠加素材。\n- 13:07：主讲人说话，黄字幕\"第三个太复杂的也别查 因为5年的追诉期\"；画面仅人物与房间背景，无图片插入。\n\n**原声短句**：约14:43\"只要美国反腐，那洗洗睡差不多得了\"——需说明：我仅能依据屏幕字幕确认该句，无法可靠区分是否为原声录音。",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 70036,
+        "total_tokens": 73819,
+        "completion_tokens": 3783,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 6197,
+          "video_tokens": 63650,
+          "text_tokens": 189
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 3343,
+          "text_tokens": 440
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 72.15,
+      "input_file": "bilibili_43997069624-inline.mp4",
+      "estimated_cny": 0.0662429
+    },
+    {
+      "sample": "dark-intro",
+      "model": "glm-4.6v",
+      "status": 200,
+      "answer": "\n**主题：** 这段视频的主题是阐述如何摆脱消极状态（受苦）并获得积极改变。视频通过对比“受苦”与“解决问题”的难易程度，并引用一个实验，最终得出结论：让人重新振作的关键，不是空洞的大道理或单纯的勇气，而是获得一次成功的体验（“赢一次”）。这个“赢一次”的经验会成为动力，打破“熬着就行”的消极循环。\n\n**两处画面文字：**\n\n1.  **“先赢一次”**\n2.  **“受苦比解决问题更容易”**",
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 332,
+        "completion_tokens_details": {
+          "reasoning_tokens": 206
+        },
+        "prompt_tokens": 73033,
+        "prompt_tokens_details": {
+          "cached_tokens": 2
+        },
+        "total_tokens": 73365
+      },
+      "model_returned": "glm-4.6v",
+      "seconds": 54.14,
+      "input_file": "dark-intro.mp4",
+      "estimated_cny": 0.1480548
+    },
+    {
+      "sample": "moving-control",
+      "model": "glm-4.6v",
+      "status": 200,
+      "answer": "\n无法听到声音。",
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 55,
+        "completion_tokens_details": {
+          "reasoning_tokens": 45
+        },
+        "prompt_tokens": 10087,
+        "prompt_tokens_details": {
+          "cached_tokens": 4
+        },
+        "total_tokens": 10142
+      },
+      "model_returned": "glm-4.6v",
+      "seconds": 7.7,
+      "input_file": "moving.mp4",
+      "estimated_cny": 0.0102488
+    },
+    {
+      "sample": "moving-control",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "**听到的中文原话：**\n\n“人类智能了。那既然不知道这个函数长什么样，怎么办呢？那就别硬找了，换个思路。我们先从一个简单的例子入手，比如我们知道一些x和y的值，我们想找到y和x的函数关系，你有什么办法呢？有人说这不就是y等于2x……”（话音在“y等于2x”处被截断）\n\n**具体主题：**\n\n这是一段关于机器学习／神经网络如何“学习函数”的科普讲解：在不知道函数具体形式的情况下，不硬找解析式，而是换一个思路，先用简单例子（已知若干 x、y 的取值，反推 y 与 x 的函数关系，如 y=2x）来说明模型是如何从数据中拟合出函数关系的。开头一句“人类智能了”应是承接前文谈人工智能接近人类智能的话题。",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 2810,
+        "total_tokens": 3775,
+        "completion_tokens": 965,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 128,
+          "video_tokens": 2594,
+          "text_tokens": 88
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 783,
+          "text_tokens": 182
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 14.1,
+      "input_file": "moving.mp4",
+      "estimated_cny": 0.0048535
+    },
+    {
+      "sample": "preflight",
+      "model": "glm-4.6v",
+      "status": 200,
+      "answer": "\n画面展示关于“deepseek”的内容，包含其火爆程度介绍、系列视频规划及AI知识相关元素。\n原声中的一个关键词是“deepseek”。",
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 222,
+        "completion_tokens_details": {
+          "reasoning_tokens": 183
+        },
+        "prompt_tokens": 29621,
+        "prompt_tokens_details": {
+          "cached_tokens": 2
+        },
+        "total_tokens": 29843
+      },
+      "model_returned": "glm-4.6v",
+      "seconds": 28.48,
+      "input_file": "preflight.mp4",
+      "estimated_cny": 0.0302854
+    },
+    {
+      "sample": "preflight",
+      "model": "qwen3.8-omni-flash",
+      "status": 200,
+      "answer": "画面以浅灰绿色为背景，中央显示黑色大字“deepseek”，随后依次弹出多个黄色选题框、三门课程视频的缩略图以及密集的蓝色AI知识点方格，底部配有中文字幕。原声中的关键词：“火出圈”（deepseek最近火出圈了）。",
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 8311,
+        "total_tokens": 9380,
+        "completion_tokens": 1069,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 170,
+          "video_tokens": 8066,
+          "text_tokens": 75
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1005,
+          "text_tokens": 64
+        }
+      },
+      "model_returned": "qwen3.8-omni-flash",
+      "seconds": 16.22,
+      "input_file": "preflight.mp4",
+      "estimated_cny": 0.0095351
+    }
+  ]
+}

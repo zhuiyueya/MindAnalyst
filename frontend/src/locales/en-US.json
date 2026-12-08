@@ -1,5 +1,9 @@
 {
   "nav": {
+    "importMaterials": "Import materials",
+    "reports": "Reports",
+    "collectionChat": "Collection chat",
+    "collections": "Collections",
     "appName": "Mind Analyst",
     "authors": "Authors",
     "ingest": "Ingest",

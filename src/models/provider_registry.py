@@ -1,9 +1,9 @@
 import os
 import yaml
 import logging
-from typing import Any, Dict, Optional, cast
+from typing import Any, Dict, Literal, Optional, cast
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from src.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -12,12 +12,18 @@ logger = logging.getLogger(__name__)
 class ProviderConfig(BaseModel):
     base_url: str
     api_key_env: str
+    base_url_env: Optional[str] = None
 
 
 class ModelConfig(BaseModel):
     id: str
     provider: str
     model_name: str
+    video_input: Literal["video_url", "frames", "none"] = "none"
+    frame_count: int = Field(default=8, ge=2, le=24)
+    concurrency: int = Field(default=1, ge=1, le=8)
+    stream_text: bool = False
+    window_seconds: Optional[int] = Field(default=None, ge=2, le=3600)
     price: float = 0
 
 

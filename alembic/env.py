@@ -18,7 +18,7 @@ def _ensure_repo_root_on_path() -> None:
 _ensure_repo_root_on_path()
 
 from src.core.config import settings  # noqa: E402
-from src.models import models  # noqa: E402,F401
+from src.models import collections, models  # noqa: E402,F401
 
 config = context.config
 if config.config_file_name is not None:

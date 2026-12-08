@@ -1,138 +1,79 @@
 <script setup>
-import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useRoute } from "vue-router";
+import { useI18n } from "vue-i18n";
+import "./workspace.css";
 
-const { t, locale } = useI18n()
-const router = useRouter()
-const currentLocale = computed(() => locale.value)
-
-const setLocale = (value) => {
-  locale.value = value
-  localStorage.setItem('lang', value)
-}
+const route = useRoute();
+const { t, locale } = useI18n();
+const currentTime = ref(new Date().toLocaleTimeString());
+let timer;
+onMounted(() => {
+  timer = window.setInterval(() => {
+    currentTime.value = new Date().toLocaleTimeString();
+  }, 1000);
+});
+onBeforeUnmount(() => window.clearInterval(timer));
 
 const navItems = computed(() => [
-  { path: '/', label: t('dashboard.operationModules'), icon: '■' },
-  { path: '/authors', label: t('nav.authors'), icon: '◈' },
-  { path: '/ingest', label: t('nav.ingest'), icon: '📥' },
-  { path: '/chat', label: t('nav.chat'), icon: '💬' },
-  { path: '/llm-calls', label: t('nav.llmLogs'), icon: '⚡' },
-])
-
-const currentTime = ref(new Date().toLocaleTimeString())
-setInterval(() => {
-  currentTime.value = new Date().toLocaleTimeString()
-}, 1000)
+  { path: "/", label: t("dashboard.operationModules"), icon: "■" },
+  { path: "/collections", label: t("nav.collections"), icon: "◈" },
+  { path: "/ingest", label: t("nav.importMaterials"), icon: "📥" },
+  { path: "/reports", label: t("nav.reports"), icon: "▤" },
+  { path: "/chat", label: t("nav.collectionChat"), icon: "💬" },
+  { path: "/llm-calls", label: t("nav.llmLogs"), icon: "⚡" },
+]);
+const activePath = computed(() => {
+  if (route.params.cid) {
+    if (route.query.tab === "report") return "/reports";
+    if (route.query.tab === "chat") return "/chat";
+    return "/collections";
+  }
+  return route.path === "/authors" ? "/collections" : route.path;
+});
+function setLocale(value) {
+  locale.value = value;
+  localStorage.setItem("lang", value);
+}
 </script>
 
 <template>
-  <div class="min-h-screen flex bg-background text-text-primary font-mono selection:bg-primary selection:text-background">
-    <!-- Command Rail (Sidebar) -->
-    <aside class="w-64 bg-surface border-r border-border flex flex-col h-screen fixed left-0 top-0 z-50">
-      <div class="p-6 border-b border-border">
-        <h1 class="text-xl font-bold font-sans text-primary tracking-tighter">
-          MIND_ANALYST
-          <span class="text-xs text-text-secondary block font-mono mt-1 opacity-50">v2.0.0-beta</span>
-        </h1>
-      </div>
-
-      <nav class="flex-1 py-6 px-4 space-y-2">
-        <router-link 
-          v-for="item in navItems" 
-          :key="item.path"
-          :to="item.path"
-          class="flex items-center px-4 py-3 text-sm font-medium transition-all duration-0 border border-transparent hover:border-primary/50 hover:text-primary group"
-          active-class="bg-primary text-black border-primary font-bold"
-        >
-          <span class="mr-3 opacity-50 group-hover:opacity-100">{{ item.icon }}</span>
-          {{ item.label }}
+  <div class="terminal-shell min-h-screen bg-background text-text-primary font-mono">
+    <aside class="command-rail bg-surface border-border flex flex-col">
+      <router-link to="/" class="rail-brand block p-6 border-b border-border">
+        <span class="text-xl font-bold font-sans text-primary tracking-tighter">MIND_ANALYST</span>
+        <span class="block text-xs text-text-secondary mt-1">v2.0.0-beta</span>
+      </router-link>
+      <nav aria-label="主导航" class="rail-nav flex-1 py-6 px-4 space-y-2">
+        <router-link v-for="item in navItems" :key="item.path"
+          :to="item.path === '/ingest' && route.params.cid ? { path: item.path, query: { cid: route.params.cid } } : item.path"
+          :class="{ selected: activePath === item.path }"
+          :aria-current="activePath === item.path ? 'page' : undefined">
+          <span aria-hidden="true">{{ item.icon }}</span>{{ item.label }}
         </router-link>
       </nav>
-
-      <!-- System Status / Footer -->
-      <div class="p-6 border-t border-border text-xs text-text-secondary space-y-4">
-        <div class="space-y-1 font-mono">
-          <div class="flex justify-between">
-            <span>{{ t('app.sysTime') }}</span>
-            <span class="text-primary">{{ currentTime }}</span>
+      <div class="rail-footer p-6 border-t border-border text-xs text-text-secondary">
+        <div class="flex justify-between"><span>{{ t('app.sysTime') }}</span><time class="text-primary">{{ currentTime }}</time></div>
+        <details class="mt-4">
+          <summary class="cursor-pointer">历史工具</summary>
+          <div class="grid gap-2 pt-3">
+            <router-link to="/archive/authors">历史作者库</router-link>
+            <router-link to="/archive/ingest">旧版采集</router-link>
+            <router-link to="/archive/chat">旧版问答</router-link>
           </div>
-          <div class="flex justify-between">
-            <span>{{ t('app.apiStat') }}</span>
-            <span class="text-primary">{{ t('app.online') }}</span>
-          </div>
-          <div class="flex justify-between">
-            <span>{{ t('app.dbConn') }}</span>
-            <span class="text-primary">{{ t('app.active') }}</span>
-          </div>
-        </div>
-
-        <div class="flex space-x-2 pt-4 border-t border-border/50">
-          <button
-            class="px-2 py-1 border text-[10px] uppercase hover:bg-primary hover:text-black transition-colors"
-            :class="currentLocale === 'zh-CN' ? 'bg-primary text-black border-primary' : 'border-border text-text-secondary'"
-            @click="setLocale('zh-CN')"
-          >
-            CN
-          </button>
-          <button
-            class="px-2 py-1 border text-[10px] uppercase hover:bg-primary hover:text-black transition-colors"
-            :class="currentLocale === 'en-US' ? 'bg-primary text-black border-primary' : 'border-border text-text-secondary'"
-            @click="setLocale('en-US')"
-          >
-            EN
-          </button>
+        </details>
+        <div v-if="route.meta.legacy" class="flex gap-2 mt-4 pt-4 border-t border-border">
+          <button v-for="lang in ['zh-CN', 'en-US']" :key="lang"
+            class="px-2 py-1 border text-xs" :aria-pressed="locale === lang"
+            :class="locale === lang ? 'bg-primary border-primary text-black' : 'border-border'"
+            @click="setLocale(lang)">{{ lang === 'zh-CN' ? 'CN' : 'EN' }}</button>
         </div>
       </div>
     </aside>
-
-    <!-- Main Content Area -->
-    <main class="flex-1 ml-64 p-8 min-h-screen h-screen overflow-hidden relative flex flex-col">
-      <!-- Top Bar Decoration -->
-      <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-transparent to-transparent opacity-50 z-50"></div>
-      
-      <div class="flex-1 overflow-y-auto pr-2 scrollbar-terminal relative">
-        <router-view v-slot="{ Component }">
-          <transition name="glitch" mode="out-in">
-            <component :is="Component" />
-          </transition>
-        </router-view>
+    <main class="terminal-main">
+      <div :class="route.meta.legacy ? 'archive-view' : 'studio-main'">
+        <router-view />
       </div>
     </main>
   </div>
 </template>
-
-<style>
-/* Glitch Transition Effect */
-.glitch-enter-active,
-.glitch-leave-active {
-  transition: opacity 0.1s ease, transform 0.1s ease, filter 0.1s;
-}
-
-.glitch-enter-from {
-  opacity: 0;
-  transform: translateX(-10px);
-  filter: blur(4px);
-}
-
-.glitch-leave-to {
-  opacity: 0;
-  transform: translateX(10px);
-  filter: blur(4px);
-}
-
-.scrollbar-terminal::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.scrollbar-terminal::-webkit-scrollbar-track {
-  background: transparent;
-}
-.scrollbar-terminal::-webkit-scrollbar-thumb {
-  background: #27272a;
-  border-radius: 0;
-}
-.scrollbar-terminal::-webkit-scrollbar-thumb:hover {
-  background: #ccff00;
-}
-</style>

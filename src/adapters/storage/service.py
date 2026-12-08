@@ -1,4 +1,5 @@
 import os
+import asyncio
 import logging
 import datetime
 from typing import Optional
@@ -73,7 +74,10 @@ class StorageService:
                 object_name=object_name,
             )
         try:
-            self._client.fput_object(self._bucket, object_name, local_path)
+            await asyncio.to_thread(
+                self._client.fput_object, self._bucket, object_name, local_path,
+                content_type="video/mp4" if object_name.endswith(".mp4") else "application/octet-stream",
+            )
             logger.info("Uploaded %s to %s/%s", local_path, self._bucket, object_name)
             return StoredObjectRef(bucket=self._bucket, object_name=object_name)
         except S3Error as exc:

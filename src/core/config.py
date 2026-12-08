@@ -1,4 +1,5 @@
 from pydantic_settings import BaseSettings
+from pydantic import Field
 from typing import Optional
 
 class Settings(BaseSettings):
@@ -29,6 +30,7 @@ class Settings(BaseSettings):
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
         "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
     )
+    BILIBILI_AUTHOR_IMPORT_LIMIT: int = Field(default=10, ge=1, le=2147483647)
     BILIBILI_HTTP_TIMEOUT_S: int = 20
     BILIBILI_DOWNLOAD_DIR: str = "downloads"
     BILIBILI_BROWSER_HEADLESS: bool = False
@@ -42,6 +44,20 @@ class Settings(BaseSettings):
     ASR_TIMEOUT_S: int = 60
     ASR_FFMPEG_BIN: str = "ffmpeg"
     
+    COLLECTION_UPLOAD_MB: int = 1024
+    COLLECTION_WORKERS: int = Field(default=2, ge=1, le=4)
+    COLLECTION_POLL_S: float = Field(default=1, ge=0.1, le=120)
+    COLLECTION_ASR_WINDOW_S: int = Field(default=45, ge=1, le=1200)
+    COLLECTION_SUBTITLE_GAP_S: int = 4
+    COLLECTION_VISUAL_WINDOW_S: int = Field(default=180, ge=2, le=3600)
+    COLLECTION_VISUAL_FPS: int = Field(default=4, ge=1, le=30)
+    COLLECTION_VISUAL_WIDTH: int = Field(default=640, ge=128, le=1920)
+    COLLECTION_MODEL_TIMEOUT_S: int = 150
+    COLLECTION_REPORT_CHARS: int = 24000
+    COLLECTION_AGENT_STEPS: int = Field(default=6, ge=1, le=16)
+    COLLECTION_CLIP_SECONDS: int = 15
+    COLLECTION_FFPROBE: str = "ffprobe"
+
     class Config:
         env_file = ".env"
         extra = "ignore"

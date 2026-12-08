@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any, List, Optional, Protocol, Sequence, TypedDict, cast
 from bilix.sites.bilibili import DownloaderBilibili
 from bilix.sites.bilibili import api
+from pydantic import TypeAdapter
 import httpx
 import logging
 
@@ -19,6 +20,7 @@ from src.adapters.sources.bilibili.types import (
 )
 
 logger = logging.getLogger(__name__)
+_UP_VIDEO_PAGE = TypeAdapter(tuple[str, int, list[str]])
 
 
 @dataclass(frozen=True, slots=True)
@@ -204,32 +206,25 @@ class BilixCrawler:
         page = 1
         page_size = 30
         
+        seen: set[str] = set()
         async with httpx.AsyncClient(headers=self.headers) as client:
             while True:
-                try:
-                    batch = await api.get_up_video_info(client, url_or_mid, pn=page, ps=page_size)
-                except Exception as e:
-                    logger.warning(f"Failed to fetch videos via API for {url_or_mid}: {e}")
+                raw = await api.get_up_video_info(client, url_or_mid, pn=page, ps=page_size)
+                _, total, bvids = _UP_VIDEO_PAGE.validate_python(raw)
+                previous = len(videos)
+                for bvid in bvids:
+                    if not bvid or bvid in seen:
+                        continue
+                    seen.add(bvid)
+                    videos.append(BilixVideoInfo(bvid=bvid, title=bvid, created=0, length=0, pic=""))
+                    if limit > 0 and len(videos) >= limit:
+                        return videos
+                if page * page_size >= total or not bvids:
                     break
-                
-                if not batch:
-                    break
-                    
-                for v in batch:
-                    videos.append(
-                        BilixVideoInfo(
-                            bvid=str(getattr(v, "bvid", "")),
-                            title=str(getattr(v, "title", "")),
-                            created=int(getattr(v, "pub_date", 0)) if isinstance(getattr(v, "pub_date", 0), int) else 0,
-                            length=int(getattr(v, "duration", 0)) if isinstance(getattr(v, "duration", 0), int) else 0,
-                            pic=str(getattr(v, "cover", "")),
-                        )
-                    )
-                    if 0 < limit <= len(videos):
-                        return videos[:limit]
-                
+                if len(videos) == previous:
+                    raise ValueError("作者作品列表分页没有前进")
                 page += 1
-                    
+
         return videos
 
     async def get_video_info(self, bvid: str) -> BilixVideoDetail:

@@ -1,5 +1,10 @@
 profiles:
   common:
+    collection.agent: { key: "common/collection/agent_v1" }
+    collection.report: { key: "common/collection/report_v2" }
+    collection.video: { key: "common/collection/video_v1" }
+    collection.visual: { key: "common/collection/visual_v1" }
+    collection.route: { key: "common/collection/route_v1" }
     content.classify: { key: "common/content_classify/v1" }
     content.clean: { key: "common/content_clean/v1" }
     rag.router: { key: "common/rag_router/v1" }
