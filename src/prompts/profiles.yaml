@@ -1,5 +1,6 @@
 profiles:
   common:
+    collection.folder_chat: { key: "common/collection/folder_chat_v1" }
     collection.agent: { key: "common/collection/agent_v1" }
     collection.report: { key: "common/collection/report_v2" }
     collection.video: { key: "common/collection/video_v1" }

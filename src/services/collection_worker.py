@@ -6,6 +6,8 @@ from src.models.collections import Collection, SourceImport, VideoAnalysis
 from src.repositories.collection_repo import repository
 from src.services.collection_analysis import error_label, process_video
 from src.services.collection_service import publish_report
+from src.services.library_lifecycle import clean_objects
+from src.services.uploads import sweep
 
 log = logging.getLogger(__name__)
 
@@ -54,8 +56,22 @@ async def work_once() -> bool:
 async def worker():
     while True:
         try:
+            await sweep()
+            await clean_objects()
+        except Exception:
+            log.exception("Temporary media cleanup failed")
+        try:
             if await work_once():
                 continue
         except Exception:
             log.exception("Collection worker transaction failed")
         await asyncio.sleep(settings.COLLECTION_POLL_S)
+
+
+async def run_pool():
+    await asyncio.gather(*(worker() for _ in range(settings.COLLECTION_WORKERS)))
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    asyncio.run(run_pool())

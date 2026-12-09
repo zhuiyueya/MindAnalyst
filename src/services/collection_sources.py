@@ -1,7 +1,9 @@
 import asyncio
+import logging
+from uuid import uuid4
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from src.adapters.sources.bilibili.collection_video import canonical_url, download
+from src.adapters.sources.bilibili.collection_video import canonical_url, download, public_parts
 from src.adapters.sources.bilibili.service import BilibiliSourceService
 from src.core.config import settings
 from src.domain.collections import (
@@ -12,9 +14,14 @@ from src.domain.collections import (
     SourceStatus,
 )
 from src.models.collections import Collection, SourceImport
+from src.repositories import library_lifecycle
 from src.repositories.collection_repo import CollectionRepo, digest, repository
-from src.services.collection_service import attach_file
+from src.services.accounts import CapacityError
+from src.services.collection_service import attach_file, attach_public_part
 from src.services.collection_analysis import error_label
+
+
+log = logging.getLogger(__name__)
 
 
 def source_defaults() -> SourceDefaults:
@@ -24,6 +31,13 @@ def source_defaults() -> SourceDefaults:
 async def queue_source(
     cid: str, request: SourceInput, refresh: bool = False
 ) -> SourceReceipt:
+    async with repository() as repo:
+        return await enqueue(repo, cid, request, refresh)
+
+
+async def enqueue(
+    repo: CollectionRepo, cid: str, request: SourceInput, refresh: bool = False
+) -> SourceReceipt:
     url = canonical_url(request.url)
     limit = request.author_limit
     if url.startswith("https://space.bilibili.com/"):
@@ -32,24 +46,39 @@ async def queue_source(
             limit = 0 if refresh else settings.BILIBILI_AUTHOR_IMPORT_LIMIT
     elif limit is not None:
         raise ValueError("作品数量只适用于作者主页链接")
-    async with repository() as repo:
-        col = await repo.require(Collection, cid)
-        policy = request.policy or col.policy
-        # Unlimited imports reuse the pre-limit task identity.
-        jid = (
-            digest("source", cid, url, policy, limit)
-            if limit
-            else digest("source", cid, url, policy)
+    col = await repo.require(Collection, cid)
+    if (
+        col.owner_id
+        and col.owner_id != "legacy-archive"
+        and limit is not None
+        and not 1 <= limit <= settings.PUBLIC_AUTHOR_MAX
+    ):
+        raise ValueError(f"每次可分析 1–{settings.PUBLIC_AUTHOR_MAX} 部作品")
+    policy = request.policy or col.policy
+    # Unlimited imports reuse the pre-limit task identity.
+    jid = (
+        digest("source", cid, url, policy, limit)
+        if limit
+        else digest("source", cid, url, policy)
+    )
+    if col.owner_id and col.owner_id != "legacy-archive":
+        await repo.lock_collection(cid)
+        existing = await repo.find(SourceImport, jid)
+        if not existing or (refresh and existing.status == "ready") or existing.status in {"failed", "partial"}:
+            ticket = digest(jid, "refresh", uuid4().hex) if refresh else jid
+            if not await repo.reserve_import(
+                col.owner_id, ticket, settings.DAILY_IMPORT_LIMIT, limit or 1
+            ):
+                raise CapacityError("今日导入额度不足，请缩小作品范围")
+    await repo.insert_once(
+        SourceImport(
+            id=jid, collection_id=cid, url=url, policy=policy, author_limit=limit
         )
-        await repo.insert_once(
-            SourceImport(
-                id=jid, collection_id=cid, url=url, policy=policy, author_limit=limit
-            )
-        )
-        job = await repo.require(SourceImport, jid)
-        if job.status in {"partial", "failed"} or (refresh and job.status == "ready"):
-            job.status = "queued"
-        return SourceReceipt(job=jid, status=job.status, author_limit=limit)
+    )
+    job = await repo.require(SourceImport, jid)
+    if job.status in {"partial", "failed"} or (refresh and job.status == "ready"):
+        job.status = "queued"
+    return SourceReceipt(job=jid, status=job.status, author_limit=limit)
 
 
 async def source_status(cid: str) -> list[SourceStatus]:
@@ -100,6 +129,8 @@ async def process_source(repo: CollectionRepo, job: SourceImport):
                 await target.insert_once(
                     Collection(
                         id=target_id,
+                        owner_id=parent.owner_id,
+                        hidden=True,
                         kind="author",
                         name=job.author,
                         author=job.author,
@@ -111,6 +142,14 @@ async def process_source(repo: CollectionRepo, job: SourceImport):
     for url in urls:
         with TemporaryDirectory() as tmp:
             try:
+                public = await asyncio.to_thread(public_parts, url)
+                if public is not None:
+                    for part in public:
+                        await attach_public_part(
+                            job.collection_id, job.author_collection_id, job.id, job.policy, part
+                        )
+                    continue
+                # Unverified or nonstandard works can still use the existing private path.
                 parts = await asyncio.to_thread(download, url, Path(tmp))
                 for part in parts:
                     await attach_file(
@@ -140,6 +179,7 @@ async def process_source(repo: CollectionRepo, job: SourceImport):
                         )
 
             except Exception as exc:
+                log.warning("Bilibili import %s failed: %s", job.id, error_label(exc))
                 failures.append(f"{url} {error_label(exc)}")
     await repo.dirty(job.collection_id)
     job.status = "partial" if failures else "ready"
@@ -149,5 +189,4 @@ async def process_source(repo: CollectionRepo, job: SourceImport):
 
 
 async def remove_source(cid: str, sid: str):
-    async with repository() as repo:
-        await repo.remove_source(cid, sid)
+    await library_lifecycle.remove_source(cid, sid)

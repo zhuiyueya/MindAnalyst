@@ -66,7 +66,7 @@ Mind-Analyst 是一个面向「重度内容消费者」的本地化分析工具�
 - PostgreSQL：`localhost:5432`（镜像：`pgvector/pgvector:pg16`）
 - Redis：`localhost:6380`
 
-> 说明：当前后端会在启动时尝试执行 `CREATE EXTENSION IF NOT EXISTS vector` 并 `create_all` 创建表（MVP 方式）。如果你希望更严格的 schema 管理，可使用 `alembic/`。
+> 启动前执行 `python -m scripts.bootstrap_db` 初始化数据库或运行 Alembic 迁移。邮箱登录、私有存储和部署步骤见[运行说明](deploy/README.md)。
 
 ### 3) (Optional) Start MinIO
 
@@ -173,7 +173,7 @@ npm run dev
 ## Development Notes
 
 - 后端工程规范请参考：`.windsurf/rules/code-standards.md`。
-- 数据库 schema 当前由启动时 `create_all` 创建（见 `src/database/db.py`）。如需生产化，建议切换为 Alembic 管理迁移。
+- 数据库在发布时执行 Alembic 迁移。
 
 ## Contributing
 

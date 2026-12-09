@@ -1,15 +1,23 @@
 import hashlib
 import json
+import time
+from src.models.accounts import UsageBucket, ImportReservation
 from contextlib import asynccontextmanager
 from typing import AsyncIterator, TypeVar
 from sqlalchemy import delete, func
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlmodel import SQLModel, select
 from src.database.db import engine
+from src.core.config import settings
 from src.domain.collections import (
+    Playback,
+    SourcePart,
     CollectionCard,
     CollectionInput,
+    FolderInfo,
+    FolderReportMember,
+    LibraryVideo,
     Evidence,
     MemberInfo,
     Note,
@@ -18,8 +26,10 @@ from src.domain.collections import (
 from src.models.collections import (
     Collection,
     CollectionMember,
+    DetachedAsset,
     CollectionReport,
     EvidenceDocument,
+    LibraryFolder,
     MediaAsset,
     MediaWindow,
     SourceImport,
@@ -29,6 +39,25 @@ from src.models.collections import (
 
 T = TypeVar("T", bound=SQLModel)
 sessions = async_sessionmaker(engine, expire_on_commit=False)
+
+# Window producers call model metering through the application pool. Keep their
+# long-lived PostgreSQL locks on separate connections so metering can proceed.
+window_engine = create_async_engine(
+    settings.DATABASE_URL,
+    pool_size=settings.COLLECTION_WORKERS * 2,
+    max_overflow=0,
+    pool_timeout=None,
+)
+window_sessions = async_sessionmaker(window_engine, expire_on_commit=False)
+
+
+@asynccontextmanager
+async def window_repository(key: str) -> AsyncIterator["CollectionRepo"]:
+    async with window_sessions.begin() as db:
+        await db.execute(
+            select(func.pg_advisory_xact_lock(func.hashtextextended(key, 6)))
+        )
+        yield CollectionRepo(db)
 
 
 def digest(*values: object) -> str:
@@ -53,18 +82,69 @@ class CollectionRepo:
             raise LookupError("记录不存在")
         return row
 
+    async def lock_batch(self, key: str):
+        await self.db.execute(
+            select(func.pg_advisory_xact_lock(func.hashtextextended(key, 5)))
+        )
+
+    async def lock_asset(self, aid: str):
+        await self.db.execute(
+            select(func.pg_advisory_xact_lock(func.hashtextextended(aid, 4)))
+        )
+
+    async def reserve_import(
+        self, owner: str, ticket: str, maximum: int, units: int
+    ) -> bool:
+        now = int(time.time())
+        expires = (now // 86400 + 1) * 86400
+        reservation = digest(owner, ticket, expires)
+        first = await self.db.scalar(
+            insert(ImportReservation)
+            .values(id=reservation, expires=expires)
+            .on_conflict_do_nothing()
+            .returning(ImportReservation.id)
+        )
+        if not first:
+            return True
+        if units > maximum:
+            return False
+        stmt = insert(UsageBucket).values(
+            key=digest("import:" + owner, now // 86400), amount=units, expires=expires
+        )
+        result = await self.db.scalar(
+            stmt.on_conflict_do_update(
+                index_elements=["key"],
+                set_={"amount": UsageBucket.amount + units},
+                where=UsageBucket.amount + units <= maximum,
+            ).returning(UsageBucket.amount)
+        )
+        return result is not None
+
     async def insert_once(self, row: SQLModel):
         await self.db.execute(
             insert(type(row)).values(**row.model_dump()).on_conflict_do_nothing()
         )
 
-    async def create(self, data: CollectionInput) -> Collection:
-        row = Collection(**data.model_dump())
+    async def create(
+        self, data: CollectionInput, owner: str, request_id: str | None
+    ) -> Collection:
+        row = Collection(**data.model_dump(), owner_id=owner)
+        if request_id:
+            row.id = digest("create", owner, request_id)
+            row.create_signature = digest(data.model_dump())
+            await self.insert_once(row)
+            saved = await self.require(Collection, row.id)
+            if (
+                saved.create_signature
+                and saved.create_signature != row.create_signature
+            ):
+                raise ValueError("同一导入编号对应的资料已变更")
+            return saved
         self.db.add(row)
         await self.db.flush()
         return row
 
-    async def collections(self) -> list[CollectionCard]:
+    async def collections(self, owner: str) -> list[CollectionCard]:
         stmt = (
             select(
                 Collection,
@@ -76,12 +156,25 @@ class CollectionRepo:
                 CollectionMember, CollectionMember.collection_id == Collection.id
             )
             .outerjoin(MediaAsset, MediaAsset.id == CollectionMember.asset_id)
+            .where(Collection.owner_id == owner, Collection.hidden.is_(False))
             .group_by(Collection.id)
-            .order_by(Collection.name, Collection.id)
+            .order_by(Collection.opened.desc(), Collection.name, Collection.id)
         )
         return [
             CollectionCard(
-                **row.model_dump(include={"id", "name", "kind", "author", "policy"}),
+                **row.model_dump(
+                    include={
+                        "id",
+                        "name",
+                        "kind",
+                        "author",
+                        "policy",
+                        "single_video",
+                        "opened",
+                        "last_asset",
+                        "last_second",
+                    }
+                ),
                 report_status=row.report_status,
                 video_count=count,
                 duration=duration or 0,
@@ -89,6 +182,182 @@ class CollectionRepo:
             )
             for row, count, duration, asset in await self.db.execute(stmt)
         ]
+
+    async def folders(self, owner: str) -> list[FolderInfo]:
+        rows = await self.db.execute(
+            select(LibraryFolder.id, LibraryFolder.name)
+            .where(LibraryFolder.owner_id == owner)
+            .order_by(LibraryFolder.name, LibraryFolder.id)
+        )
+        return [FolderInfo.model_validate(row) for row in rows]
+
+    async def require_folder(self, owner: str, key: str) -> LibraryFolder:
+        folder = await self.find(LibraryFolder, key)
+        if folder is None or folder.owner_id != owner:
+            raise LookupError("文件夹不存在")
+        return folder
+
+    async def folder_report_members(
+        self, owner: str, folder: str
+    ) -> list[FolderReportMember]:
+        m, j = CollectionMember, VideoAnalysis
+        stmt = (
+            select(
+                m.collection_id,
+                m.asset_id,
+                m.analysis_id.label("job"),
+                m.title,
+                m.author,
+                m.part,
+                j.status,
+                j.revision,
+                j.detail,
+                j.citations,
+            )
+            .join(Collection, Collection.id == m.collection_id)
+            .join(j, j.id == m.analysis_id)
+            .where(
+                m.folder_id == folder,
+                Collection.owner_id == owner,
+                Collection.hidden.is_(False),
+            )
+            .order_by(m.collection_id, m.asset_id)
+        )
+        return [
+            FolderReportMember.model_validate(row)
+            for row in await self.db.execute(stmt)
+        ]
+
+    async def cited_documents(
+        self, jobs: list[str], keys: set[str]
+    ) -> list[EvidenceDocument]:
+        if not keys:
+            return []
+        return list(
+            await self.db.scalars(
+                select(EvidenceDocument)
+                .where(
+                    EvidenceDocument.owner.in_(jobs),
+                    EvidenceDocument.id.in_(keys),
+                    EvidenceDocument.start.is_not(None),
+                )
+                .order_by(EvidenceDocument.start, EvidenceDocument.id)
+            )
+        )
+
+    async def folder_passages(
+        self,
+        jobs: list[str],
+        query: str,
+        vector: list[float] | None,
+        model: str | None,
+        limit: int = 12,
+    ) -> list[EvidenceDocument]:
+        stmt = select(EvidenceDocument).where(
+            EvidenceDocument.owner.in_(jobs), EvidenceDocument.start.is_not(None)
+        )
+        keyword = stmt.where(EvidenceDocument.text.contains(query, autoescape=True))
+        hits = list(
+            await self.db.scalars(keyword.order_by(EvidenceDocument.id).limit(limit))
+        )
+        if vector:
+            similar = stmt.where(EvidenceDocument.embedding_model == model).order_by(
+                EvidenceDocument.embedding.cosine_distance(vector)
+            )
+            hits.extend(await self.db.scalars(similar.limit(limit)))
+        return list({d.id: d for d in hits}.values())[:limit]
+
+    async def legacy_folder_snapshot(
+        self, folder: LibraryFolder
+    ) -> CollectionReport | None:
+        # Only the migration from collections created folders sharing a collection ID.
+        return await self.db.scalar(
+            select(CollectionReport)
+            .join(Collection, Collection.id == CollectionReport.collection_id)
+            .where(
+                Collection.id == folder.id,
+                Collection.owner_id == folder.owner_id,
+                Collection.hidden.is_(False),
+            )
+            .order_by(CollectionReport.created.desc(), CollectionReport.id.desc())
+            .limit(1)
+        )
+
+    async def complete_folder_snapshot(
+        self, folder: LibraryFolder, members: list[FolderReportMember]
+    ) -> CollectionReport | None:
+        # Migrated shelves have the same ID as their original analysis collection.
+        if not members or any(m.collection_id != folder.id for m in members):
+            return None
+        col = await self.require(Collection, folder.id)
+        if col.report_status != "ready" or not col.report_version:
+            return None
+        count = await self.db.scalar(
+            select(func.count())
+            .select_from(CollectionMember)
+            .where(CollectionMember.collection_id == col.id)
+        )
+        if count != len(members) or await self.included_reports(col.id):
+            return None
+        return await self.snapshot(col.report_version)
+
+    async def library_videos(self, owner: str, limit: int | None) -> list[LibraryVideo]:
+        m = CollectionMember
+        stmt = (
+            select(
+                m.collection_id,
+                m.asset_id,
+                m.folder_id,
+                m.title,
+                m.author,
+                m.part,
+                m.resume_second,
+                MediaAsset.duration,
+                VideoAnalysis.status,
+            )
+            .join(Collection, Collection.id == m.collection_id)
+            .join(MediaAsset, MediaAsset.id == m.asset_id)
+            .join(VideoAnalysis, VideoAnalysis.id == m.analysis_id)
+            .where(Collection.owner_id == owner, Collection.hidden.is_(False))
+            .order_by(m.activity.desc(), m.collection_id, m.asset_id)
+        )
+        if limit is not None:
+            stmt = stmt.limit(limit)
+        return [
+            LibraryVideo.model_validate(row)
+            for row in (await self.db.execute(stmt)).all()
+        ]
+
+    async def library_member(
+        self, cid: str, aid: str, lock: bool = False
+    ) -> CollectionMember:
+        member = await self.db.get(CollectionMember, (cid, aid), with_for_update=lock)
+        if not member:
+            raise LookupError("资料集中没有这条视频")
+        return member
+
+    async def touch_video(self, cid: str, aid: str) -> CollectionMember:
+        member = await self.library_member(cid, aid, lock=True)
+        member.activity = time.time_ns() // 1000
+        return member
+
+    async def move_video(self, cid: str, aid: str, folder_id: str | None) -> None:
+        member = await self.library_member(cid, aid, lock=True)
+        if member.folder_id != folder_id:
+            member.folder_id = folder_id
+            member.activity = time.time_ns() // 1000
+
+    async def remember(self, cid: str, playback: Playback | None):
+        row = await self.lock_collection(cid)
+        row.opened = int(time.time())
+        if playback:
+            asset = await self.member_asset(cid, playback.asset_id)
+            member = await self.library_member(cid, asset.id, lock=True)
+            member.resume_second = min(playback.seconds, asset.duration)
+            row.last_asset, row.last_second = (
+                asset.id,
+                min(playback.seconds, asset.duration),
+            )
 
     async def member_asset(self, cid: str, aid: str) -> MediaAsset:
         stmt = (
@@ -121,12 +390,15 @@ class CollectionRepo:
             author=author,
             part=part,
             direct=direct,
+            folder_id=(await self.require(Collection, cid)).default_folder_id,
+            activity=time.time_ns() // 1000,
         )
         await self.db.execute(
             stmt.on_conflict_do_update(
                 index_elements=["collection_id", "asset_id"],
                 set_={
                     "analysis_id": analysis.id,
+                    "activity": stmt.excluded.activity,
                     "title": analysis.title,
                     "author": func.coalesce(
                         stmt.excluded.author, CollectionMember.author
@@ -271,13 +543,64 @@ class CollectionRepo:
     async def save_source_member(
         self, source_id: str, aid: str, external_id: str, part: int
     ):
-        await self.insert_once(
-            SourceMember(
-                source_id=source_id, asset_id=aid, external_id=external_id, part=part
+        stmt = insert(SourceMember).values(
+            source_id=source_id,
+            asset_id=aid,
+            external_id=external_id,
+            part=part,
+        )
+        await self.db.execute(
+            stmt.on_conflict_do_update(
+                index_elements=["source_id", "asset_id"],
+                set_={
+                    "part": stmt.excluded.part,
+                    "external_id": stmt.excluded.external_id,
+                },
             )
         )
 
-    async def remove_source(self, cid: str, sid: str):
+    async def replace_public_version(
+        self,
+        cid: str,
+        mirror: str | None,
+        source: SourcePart,
+        aid: str,
+    ) -> None:
+        # Older yt-dlp imports used BV..._pN (or just BV... for a single page).
+        stale = list(
+            await self.db.scalars(
+                delete(SourceMember)
+                .where(
+                    SourceMember.source_id == source.source_id,
+                    SourceMember.external_id.in_(
+                        (source.external_id, f"{source.external_id}_p{source.part}")
+                    ),
+                    SourceMember.part == source.part,
+                    SourceMember.asset_id != aid,
+                )
+                .returning(SourceMember.asset_id)
+            )
+        )
+        if stale:
+            await self.prune_members(cid)
+            if mirror and mirror != cid:
+                retained = (
+                    select(SourceMember.asset_id)
+                    .join(SourceImport, SourceImport.id == SourceMember.source_id)
+                    .where(SourceImport.author_collection_id == mirror)
+                )
+                await self.db.execute(
+                    delete(CollectionMember).where(
+                        CollectionMember.collection_id == mirror,
+                        CollectionMember.asset_id.in_(stale),
+                        CollectionMember.asset_id.not_in(retained),
+                    )
+                )
+                for old in stale:
+                    await self.insert_once(DetachedAsset(id=old))
+                await self.prune_members(mirror)
+
+    async def remove_source(self, cid: str, sid: str) -> str | None:
         await self.dirty(cid)
         source = await self.db.scalar(
             select(SourceImport)
@@ -289,8 +612,10 @@ class CollectionRepo:
         if source.status in ("running", "queued"):
             raise ValueError("来源任务进行中，请在结束后移除")
         await self.db.execute(delete(SourceMember).where(SourceMember.source_id == sid))
+        mirror = source.author_collection_id
         await self.db.delete(source)
         await self.prune_members(cid)
+        return mirror
 
     async def remove_direct(self, cid: str, aid: str):
         await self.dirty(cid)
@@ -307,13 +632,25 @@ class CollectionRepo:
             .join(SourceImport, SourceImport.id == SourceMember.source_id)
             .where(SourceImport.collection_id == cid)
         )
-        await self.db.execute(
-            delete(CollectionMember).where(
-                CollectionMember.collection_id == cid,
-                CollectionMember.direct.is_(False),
-                CollectionMember.asset_id.not_in(retained),
+        released = list(
+            await self.db.scalars(
+                delete(CollectionMember)
+                .where(
+                    CollectionMember.collection_id == cid,
+                    CollectionMember.direct.is_(False),
+                    CollectionMember.asset_id.not_in(retained),
+                )
+                .returning(CollectionMember.asset_id)
             )
         )
+        for aid in released:
+            await self.insert_once(DetachedAsset(id=aid))
+
+        col = await self.require(Collection, cid)
+        if col.last_asset and not await self.db.get(
+            CollectionMember, (cid, col.last_asset)
+        ):
+            col.last_asset, col.last_second = None, 0
 
     async def parent_collections(self, cid: str) -> list[str]:
         return list(
@@ -360,9 +697,20 @@ class CollectionRepo:
         row = await self.db.get(MediaWindow, key)
         return [Note.model_validate(n) for n in row.notes] if row else None
 
-    async def cache(self, key: str, notes: list[Note]):
+    async def cache(
+        self,
+        key: str,
+        asset_id: str,
+        notes: list[Note],
+        collection_id: str | None = None,
+    ):
         await self.insert_once(
-            MediaWindow(id=key, notes=[n.model_dump() for n in notes])
+            MediaWindow(
+                id=key,
+                asset_id=asset_id,
+                collection_id=collection_id,
+                notes=[n.model_dump() for n in notes],
+            )
         )
 
     async def sources(self, cid: str) -> list[SourceImport]:

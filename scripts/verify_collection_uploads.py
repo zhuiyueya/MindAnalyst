@@ -1,6 +1,7 @@
 """Exercise the running application with real video files and configured model providers."""
 
 import argparse
+import os
 import re
 import time
 from collections import Counter
@@ -31,29 +32,38 @@ def poll(client: httpx.Client, cid: str, timeout: float):
 
 def verify(args):
     root = args.url.rstrip("/")
+    token = os.environ.get("MIND_TEST_SESSION")
+    if not token:
+        raise SystemExit("请在 MIND_TEST_SESSION 环境变量中配置测试账号的有效会话")
     with (
         httpx.Client(
-            base_url=root + "/api/v1/collections", follow_redirects=True, timeout=180
+            cookies={"ma_session": token},
+            headers={"X-Mind-Request": "1"},
+            base_url=root + "/api/v1/collections",
+            follow_redirects=True,
+            timeout=180,
         ) as api,
         sync_playwright() as pw,
     ):
         browser = pw.chromium.launch(channel=args.browser_channel, headless=True)
         page = browser.new_page()
+        page.context.add_cookies([{"name": "ma_session", "value": token, "url": root}])
         if args.collection:
             cid = args.collection
         else:
             page.goto(root + "/ingest")
-            page.get_by_placeholder("新资料集名称").fill("视频上传验收")
+            page.locator(".preferences summary").click()
+            page.get_by_label("名称（可选）").fill("视频上传验收")
             page.locator("input[type=file]").set_input_files(
                 [str(p.resolve()) for p in args.files]
             )
             if args.visual_model:
                 page.get_by_label("上传使用的视觉模型").select_option(args.visual_model)
-            page.get_by_role("button", name="开始导入").click()
+            page.locator(".composer .primary-button").click()
             page.wait_for_url("**/collections/*", timeout=180000)
-            cid = page.url.rsplit("/", 1)[-1]
+            cid = page.url.rsplit("/", 1)[-1].split("?")[0]
             page.wait_for_function(
-                "n => document.querySelectorAll('.video-card').length === n",
+                "n => document.querySelectorAll('.video-card').length === n || (n === 1 && document.querySelector('video'))",
                 arg=len(args.files),
                 timeout=180000,
             )
@@ -79,7 +89,10 @@ def verify(args):
                 assert video["short"] and video["detail"], (
                     f"Missing report for {m['title']}"
                 )
-                page.get_by_role("link", name="阅读 " + m["title"], exact=True).click()
+                if not collection["single_video"]:
+                    page.get_by_role(
+                        "link", name="阅读 " + m["title"], exact=True
+                    ).click()
                 page.get_by_role(
                     "heading", name=f"{m['title']} · P{m['part']}", exact=True
                 ).wait_for()
@@ -89,7 +102,8 @@ def verify(args):
                     "s=>Math.abs(document.querySelector('video').currentTime-s)<.25",
                     arg=notes[index]["start"],
                 )
-                page.get_by_role("link", name="‹ 全部视频", exact=True).click()
+                if not collection["single_video"]:
+                    page.get_by_role("link", name="‹ 全部视频", exact=True).click()
             print(m["title"], m["status"], dict(counts), m["issues"], flush=True)
         report = collection["report"]
         assert report["citations"] and set(report["citations"]) <= all_notes.keys()
@@ -104,7 +118,12 @@ def verify(args):
             m for m in collection["members"] if m["asset_id"] == ref["asset_id"]
         )
         page.get_by_role("navigation", name="资料集视图").get_by_role(
-            "link", name="作者报告" if collection["kind"] == "author" else "主题报告"
+            "link",
+            name="综合报告"
+            if collection["single_video"]
+            else "作者报告"
+            if collection["kind"] == "author"
+            else "主题报告",
         ).click()
         page.locator(f".reading [data-ref='{key}']").first.click()
         page.get_by_role(

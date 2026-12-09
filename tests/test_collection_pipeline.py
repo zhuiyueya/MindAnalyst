@@ -72,7 +72,7 @@ class VisualRoutingTests(unittest.IsolatedAsyncioTestCase):
                         return_value=[Note(track="visual", start=0, end=8, text="画面")]
                     )
 
-                    async def uncached(key, produce):
+                    async def uncached(key, asset_id, produce):
                         return await produce()
 
                     with (
@@ -110,7 +110,7 @@ class VisualRoutingTests(unittest.IsolatedAsyncioTestCase):
         )
         info = Probe(duration=95, audio=False, mime="video/mp4", playable=True)
 
-        async def cached(key, produce):
+        async def cached(key, asset_id, produce):
             return await produce()
 
         async def observe_window(path, w, model_id):
@@ -211,6 +211,50 @@ class TimestampQuestionTests(unittest.IsolatedAsyncioTestCase):
         read.assert_awaited_once_with("scope", question, lookup)
         inspect.assert_not_called()
         self.assertEqual((result.tools, result.citations), (["read_speech_at"], [note]))
+
+    async def test_video_chat_binds_model_tools_to_the_open_video(self):
+        from contextlib import asynccontextmanager
+        from types import SimpleNamespace
+        from uuid import uuid4
+        from src.domain.collections import Question
+        from src.services import collection_agent as agent
+
+        member = SimpleNamespace(
+            asset_id="first",
+            title="第一条",
+            author=None,
+            status="ready",
+            part=1,
+            duration=12,
+            short="摘要",
+        )
+
+        @asynccontextmanager
+        async def scoped_repo():
+            yield SimpleNamespace(member=AsyncMock(return_value=member))
+
+        decisions = [
+            agent.VideoDecision(
+                action=agent.Search(
+                    tool="search_evidence", query="原话", asset_id="second"
+                )
+            ),
+            agent.VideoDecision(
+                action=agent.Finish(tool="answer", text="已读取", citations=[])
+            ),
+        ]
+        with (
+            patch.object(agent, "repository", scoped_repo),
+            patch.object(
+                agent.collection_model(), "generate", AsyncMock(side_effect=decisions)
+            ),
+            patch.object(agent, "search", AsyncMock(return_value=([], []))) as search,
+            patch.object(agent.collection_service, "detail", AsyncMock()) as detail,
+        ):
+            question = Question(question="他说了什么", message_id=uuid4())
+            await agent.answer("collection", question, "first")
+        self.assertEqual(search.await_args.args[1].asset_id, "first")
+        detail.assert_not_awaited()
 
     def test_time_followup_resolves_single_work_after_report_overview(self):
         from src.domain.collections import MemberInfo, Question, Turn

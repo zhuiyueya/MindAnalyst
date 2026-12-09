@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from collections.abc import Awaitable, Callable
 from src.adapters.asr.service import ASRService
 from src.adapters.embedding.service import EmbeddingService
-from src.adapters.llm.collection_model import collection_model
+from src.services.operations import collection_model
 from src.adapters.media import collection_media as media
 from src.adapters.storage.service import StorageService, StoredObjectRef
 from src.core.config import settings
@@ -25,7 +25,7 @@ from src.domain.collections import (
     inline_evidence_ids,
 )
 from src.models.collections import EvidenceDocument, MediaAsset, VideoAnalysis
-from src.repositories.collection_repo import CollectionRepo, digest, repository
+from src.repositories.collection_repo import CollectionRepo, digest, repository, window_repository
 
 log = logging.getLogger(__name__)
 storage = lru_cache(maxsize=1)(StorageService)
@@ -71,6 +71,7 @@ def key_for(
         settings.ASR_PROVIDER,
         settings.ASR_BASE_URL,
         settings.COLLECTION_ASR_WINDOW_S,
+        settings.COLLECTION_SUBTITLE_GAP_S,
         settings.COLLECTION_VISUAL_WINDOW_S,
         settings.COLLECTION_VISUAL_WIDTH,
         settings.COLLECTION_VISUAL_FPS,
@@ -114,16 +115,18 @@ def fixed_route(policy: Policy, has_text: bool) -> Route | None:
 
 
 async def cached_window(
-    key: str, produce: Callable[[], Awaitable[list[Note]]]
+    key: str,
+    asset_id: str,
+    produce: Callable[[], Awaitable[list[Note]]],
+    collection_id: str | None = None,
 ) -> list[Note]:
-    async with repository() as repo:
+    async with window_repository(key) as repo:
         cached = await repo.cached(key)
-    if cached is not None:
-        return cached
-    result = await produce()
-    async with repository() as repo:
-        await repo.cache(key, result)
-    return result
+        if cached is not None:
+            return cached
+        result = await produce()
+        await repo.cache(key, asset_id, result, collection_id)
+        return result
 
 
 async def transcribe(path: Path, w: Interval) -> list[Note]:
@@ -213,7 +216,7 @@ async def collect_notes(
                     w.end,
                 )
                 try:
-                    notes.extend(await cached_window(key, lambda: transcribe(path, w)))
+                    notes.extend(await cached_window(key, job.asset_id, lambda: transcribe(path, w)))
                 except Exception as exc:
                     issues.append(f"ASR {w.start:.0f}–{w.end:.0f}s {error_label(exc)}")
     # SenseVoice may emit only music/punctuation (or isolated filler sounds) over a music bed.
@@ -255,7 +258,7 @@ async def collect_notes(
             )
             try:
                 found = await cached_window(
-                    key, lambda: observe(path, w, model_id=job.visual_model)
+                    key, job.asset_id, lambda: observe(path, w, model_id=job.visual_model)
                 )
                 return found, None
             except Exception as exc:
@@ -404,7 +407,10 @@ async def process_video(repo: CollectionRepo, job: VideoAnalysis):
             issues.append("索引 " + error_label(exc))
     await repo.replace_docs(job.id, docs)
     job.issues = issues
-    job.status = "partial" if issues or not docs else "ready"
+    coverage_only = {"没有音轨", "未检测到讲话"}
+    has_visual = any(d.kind == "visual" for d in docs)
+    incomplete = any(issue not in coverage_only or not has_visual for issue in issues)
+    job.status = "partial" if incomplete or not docs else "ready"
     job.revision += 1
     for cid in await repo.affected(job.id):
         await repo.dirty(cid)

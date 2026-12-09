@@ -63,3 +63,4 @@ scenes:
   collection.video: "siliconflow-deepseek-v3.2"
   collection.report: "siliconflow-deepseek-v3.2"
   collection.agent: "siliconflow-deepseek-v3.2"
+  collection.folder_chat: "siliconflow-deepseek-v3.2"

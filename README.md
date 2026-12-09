@@ -66,7 +66,7 @@ This repository includes `docker-compose.yml`:
 - PostgreSQL: `localhost:5432` (image: `pgvector/pgvector:pg16`)
 - Redis: `localhost:6380`
 
-> Note: On startup, the backend will attempt `CREATE EXTENSION IF NOT EXISTS vector` and run `create_all` to create tables (MVP approach). For production-grade schema management, consider using `alembic/` migrations.
+> Initialize or upgrade the database with `python -m scripts.bootstrap_db` before starting the API. See the [deployment guide](deploy/README.md) for email login and private storage.
 
 ### 3) (Optional) Start MinIO
 
@@ -173,7 +173,7 @@ The Vite dev server address will be printed in your terminal.
 ## Development Notes
 
 - Engineering guidelines: `.windsurf/rules/code-standards.md`.
-- Database schema is currently created via `create_all` on startup (`src/database/db.py`). For production, consider Alembic migrations.
+- Database changes are applied with Alembic before application startup.
 
 ## Contributing
 

@@ -111,11 +111,18 @@ class Decision(DTO):
     ]
 
 
+class VideoDecision(DTO):
+    action: Annotated[
+        Finish | Search | Passage | SpeechAt | ReadReport | Inspect,
+        Field(discriminator="tool"),
+    ]
+
+
 async def search(cid: str, tool: Search) -> tuple[list[str], list[Evidence]]:
     async with embedding_lock:
         vec = await asyncio.to_thread(embedder().embed_text, tool.query)
     async with repository() as repo:
-        members = {m.job: m for m in await repo.members(cid)}
+        members = {m.job: m for m in await repo.members(cid, tool.asset_id)}
         hits = await repo.search(
             cid,
             tool.query,
@@ -138,9 +145,9 @@ async def search(cid: str, tool: Search) -> tuple[list[str], list[Evidence]]:
         return text, refs
 
 
-async def passage(cid: str, key: str) -> list[Evidence]:
+async def passage(cid: str, key: str, asset_id: str | None = None) -> list[Evidence]:
     async with repository() as repo:
-        for member in await repo.members(cid):
+        for member in await repo.members(cid, asset_id):
             docs = [d for d in await repo.docs(member.job) if d.start is not None]
             for i, doc in enumerate(docs):
                 if doc.id == key:
@@ -252,6 +259,7 @@ async def inspect(cid: str, question: Question, action: Inspect) -> list[Evidenc
     )
     key = digest(
         "inspect",
+        cid,
         aid,
         window.model_dump(),
         question.question,
@@ -272,17 +280,26 @@ async def inspect(cid: str, question: Question, action: Inspect) -> list[Evidenc
                 path, window, question.question, model_id=member.visual_model
             )
 
-    notes = await cached_window(key, produce)
+    notes = await cached_window(key, aid, produce, collection_id=cid)
     return [
         Evidence(**n.model_dump(), id=digest(key, i)[:16], asset_id=aid)
         for i, n in enumerate(notes)
     ]
 
 
-async def answer(cid: str, request: Question) -> Answer:
-    view = await collection_service.detail(cid)
-    report = view.report
-    point = timestamp_request(request, view.members)
+async def answer(cid: str, request: Question, asset_id: str | None = None) -> Answer:
+    if asset_id:
+        async with repository() as repo:
+            member = await repo.member(cid, asset_id)
+        members = [member]
+        name, kind, author = member.title, "视频", member.author
+        report, report_status = None, member.status
+    else:
+        view = await collection_service.detail(cid)
+        members = view.members
+        name, kind, author = view.name, view.kind, view.author
+        report, report_status = view.report, view.report_status
+    point = timestamp_request(request, members)
     if point:
         if not point.asset_id:
             return Answer(
@@ -290,14 +307,14 @@ async def answer(cid: str, request: Question) -> Answer:
                 citations=[],
                 tools=[],
             )
-        member = next((m for m in view.members if m.asset_id == point.asset_id), None)
+        member = next((m for m in members if m.asset_id == point.asset_id), None)
         if member is None:
             raise LookupError("资料集中没有这条视频")
         if point.seconds >= member.duration:
             return Answer(text="该时间已到达或超过视频末尾。", citations=[], tools=[])
         refs = await read_speech_at(cid, request, point)
         return speech_excerpt(refs, member.title, point.seconds)
-    sources = await source_status(cid)
+    sources = [] if asset_id else await source_status(cid)
     included = {s.author_collection_id for s in sources if s.author_collection_id}
     request_urls = set()
     for raw in re.findall(r"https?://[^\s，。！？<>]+", request.question):
@@ -307,11 +324,11 @@ async def answer(cid: str, request: Question) -> Answer:
             pass
     context = json.dumps(
         {
-            "资料集": view.name,
-            "类型": view.kind,
-            "目标作者": view.author,
+            "资料集": name,
+            "类型": kind,
+            "目标作者": author,
             "资料集报告": report.detail[:6000] if report else "",
-            "报告状态": view.report_status,
+            "报告状态": report_status,
             "作品": [
                 {
                     "asset_id": m.asset_id,
@@ -321,12 +338,14 @@ async def answer(cid: str, request: Question) -> Answer:
                     "时长秒": m.duration,
                     "内容简述": m.short[:160],
                 }
-                for m in view.members
+                for m in members
             ],
             "收录的作者资料集": sorted(included),
             "报告版本": report.version if report else None,
-            "对话": request.model_dump(),
-            "下一步的返回格式": Decision.model_json_schema(),
+            "对话": request.model_dump(mode="json", include={"question", "history", "playback"}),
+            "下一步的返回格式": VideoDecision.model_json_schema()
+            if asset_id
+            else Decision.model_json_schema(),
         },
         ensure_ascii=False,
     )
@@ -342,9 +361,11 @@ async def answer(cid: str, request: Question) -> Answer:
             + "\n"
             + "\n".join(results)
             + ("\n请立即使用 answer 回答。" if last else ""),
-            Decision,
+            VideoDecision if asset_id else Decision,
         )
         action = decision.action
+        if asset_id and isinstance(action, (Search, SpeechAt, ReadReport, Inspect)):
+            action = action.model_copy(update={"asset_id": asset_id})
         if isinstance(action, Finish):
             return Answer(
                 text=action.text,
@@ -372,24 +393,23 @@ async def answer(cid: str, request: Question) -> Answer:
                     plain_speech_lookup(q) for q in last_questions[-2:]
                 ):
                     aid, seconds = requested_position(request, action)
-                    member = next((m for m in view.members if m.asset_id == aid), None)
+                    member = next((m for m in members if m.asset_id == aid), None)
                     if member:
                         result_answer = speech_excerpt(refs, member.title, seconds)
                         result_answer.tools = trace
                         return result_answer
                 result = "覆盖该时间的语音笔记" if refs else "该时间没有字幕或语音转写"
             elif isinstance(action, Passage):
-                refs = await passage(cid, action.evidence_id)
+                refs = await passage(cid, action.evidence_id, asset_id)
                 result = "原片上下文"
             elif isinstance(action, ReadReport):
-                report_scope = view
-                if action.author_collection_id:
+                scoped_report = report
+                if action.author_collection_id and not asset_id:
                     if action.author_collection_id not in included:
                         raise LookupError("作者报告不属于当前资料集")
-                    report_scope = await collection_service.detail(
-                        action.author_collection_id
-                    )
-                scoped_report = report_scope.report
+                    scoped_report = (
+                        await collection_service.detail(action.author_collection_id)
+                    ).report
                 if action.asset_id:
                     v = await collection_service.video(cid, action.asset_id)
                     refs = [n for n in v.notes if n.id in v.citations]
@@ -397,7 +417,7 @@ async def answer(cid: str, request: Question) -> Answer:
                 else:
                     result = scoped_report.detail if scoped_report else "报告生成中"
                     if scoped_report:
-                        for m in view.members:
+                        for m in members:
                             keys = set(scoped_report.citations).intersection(
                                 m.citations
                             )
@@ -407,7 +427,7 @@ async def answer(cid: str, request: Question) -> Answer:
                 result = result[action.offset : action.offset + 8000]
             elif isinstance(action, Status):
                 result = json.dumps(
-                    [(m.title, m.status, m.issues) for m in view.members],
+                    [(m.title, m.status, m.issues) for m in members],
                     ensure_ascii=False,
                 )
                 result += "\n" + "\n".join(
@@ -430,7 +450,7 @@ async def answer(cid: str, request: Question) -> Answer:
                     member = next(
                         (
                             m
-                            for m in view.members
+                            for m in members
                             if m.asset_id == action.uploaded_asset_id
                         ),
                         None,

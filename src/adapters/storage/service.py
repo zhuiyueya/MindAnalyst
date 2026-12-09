@@ -121,6 +121,9 @@ class StorageService:
                 cause=exc,
             ) from exc
 
+    def remove(self, ref: StoredObjectRef) -> None:
+        self._client.remove_object(ref.bucket, ref.object_name)
+
     def presign_get(self, ref: StoredObjectRef, expires_in_s: Optional[int] = None) -> PresignedUrl:
         expires_s = expires_in_s if expires_in_s is not None else settings.MINIO_PRESIGN_EXPIRES_S
         if not isinstance(expires_s, int):

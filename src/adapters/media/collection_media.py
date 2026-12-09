@@ -33,6 +33,10 @@ def probe(path: Path) -> Probe:
             settings.COLLECTION_FFPROBE,
             "-v",
             "error",
+            "-protocol_whitelist",
+            "file,pipe",
+            "-format_whitelist",
+            "mov,matroska,webm,avi,mpegts,mpeg,flv,asf,ogg",
             "-show_streams",
             "-show_format",
             "-of",
@@ -40,6 +44,7 @@ def probe(path: Path) -> Probe:
             str(path),
         ],
         capture_output=True,
+        timeout=settings.MEDIA_PROCESS_TIMEOUT_S,
         check=True,
     )
     info = Inspection.model_validate_json(output.stdout)
@@ -81,12 +86,17 @@ def ffmpeg(path: Path, args: list[str], window: Interval | None = None) -> bytes
             "error",
             "-y",
             *seek,
+            "-protocol_whitelist",
+            "file,pipe",
+            "-format_whitelist",
+            "mov,matroska,webm,avi,mpegts,mpeg,flv,asf,ogg",
             "-i",
             str(path),
             *length,
             *args,
         ],
         capture_output=True,
+        timeout=settings.MEDIA_PROCESS_TIMEOUT_S,
         check=True,
     )
     return result.stdout

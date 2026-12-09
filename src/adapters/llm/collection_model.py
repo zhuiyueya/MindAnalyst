@@ -1,10 +1,11 @@
 import asyncio
+import time
+from collections.abc import Awaitable, Callable
 import base64
 import logging
 import json
 import os
 import re
-from functools import lru_cache
 from pathlib import Path
 from typing import Literal, TypeVar
 from openai import AsyncOpenAI
@@ -33,8 +34,22 @@ class Scene(DTO):
     frame_count: int
 
 
+class ModelAttempt(DTO):
+    key: str
+    elapsed_ms: int = 0
+    status: Literal["ok", "error"] = "error"
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+
+
 class CollectionModel:
-    def __init__(self):
+    def __init__(
+        self,
+        before: Callable[[str, str], Awaitable[str]],
+        after: Callable[[ModelAttempt], Awaitable[None]],
+    ):
+        self.before = before
+        self.after = after
         self.models = ModelProviderRegistry()
         self.profiles = PromptRegistry()
         self.prompts = PromptManager()
@@ -91,7 +106,7 @@ class CollectionModel:
                 api_key=key,
                 base_url=scene.endpoint,
                 timeout=settings.COLLECTION_MODEL_TIMEOUT_S,
-                max_retries=2,
+                max_retries=0,
             )
         prompt = self.prompts.get_prompt(scene.prompt, context=context)
         if not prompt.system or not prompt.user:
@@ -131,41 +146,52 @@ class CollectionModel:
                 else {}
             )
             client = self.clients[scene.provider]
-            if scene.stream_text:
-                stream = await client.chat.completions.create(
-                    model=scene.model,
-                    messages=messages,
-                    modalities=["text"],
-                    stream=True,
-                    stream_options={"include_usage": True},
-                )
-                parts = []
-                async with stream:
-                    async for chunk in stream:
-                        if chunk.choices and chunk.choices[0].delta.content:
-                            parts.append(chunk.choices[0].delta.content)
-                        if chunk.usage:
-                            logger.info(
-                                "Model usage %s %s input=%s output=%s",
-                                task,
-                                scene.model,
-                                chunk.usage.prompt_tokens,
-                                chunk.usage.completion_tokens,
-                            )
-                raw = "".join(parts).strip()
-            else:
-                response = await client.chat.completions.create(
-                    model=scene.model, messages=messages, **kwargs
-                )
-                if response.usage:
-                    logger.info(
-                        "Model usage %s %s input=%s output=%s",
-                        task,
-                        scene.model,
-                        response.usage.prompt_tokens,
-                        response.usage.completion_tokens,
+            metering = ModelAttempt(key=await self.before(task, scene.model))
+            started = time.monotonic()
+            try:
+                if scene.stream_text:
+                    stream = await client.chat.completions.create(
+                        model=scene.model,
+                        messages=messages,
+                        modalities=["text"],
+                        stream=True,
+                        stream_options={"include_usage": True},
                     )
-                raw = (response.choices[0].message.content or "").strip()
+                    parts = []
+                    async with stream:
+                        async for chunk in stream:
+                            if chunk.choices and chunk.choices[0].delta.content:
+                                parts.append(chunk.choices[0].delta.content)
+                            if chunk.usage:
+                                metering.input_tokens = chunk.usage.prompt_tokens
+                                metering.output_tokens = chunk.usage.completion_tokens
+                                logger.info(
+                                    "Model usage %s %s input=%s output=%s",
+                                    task,
+                                    scene.model,
+                                    chunk.usage.prompt_tokens,
+                                    chunk.usage.completion_tokens,
+                                )
+                    raw = "".join(parts).strip()
+                else:
+                    response = await client.chat.completions.create(
+                        model=scene.model, messages=messages, **kwargs
+                    )
+                    if response.usage:
+                        metering.input_tokens = response.usage.prompt_tokens
+                        metering.output_tokens = response.usage.completion_tokens
+                        logger.info(
+                            "Model usage %s %s input=%s output=%s",
+                            task,
+                            scene.model,
+                            response.usage.prompt_tokens,
+                            response.usage.completion_tokens,
+                        )
+                    raw = (response.choices[0].message.content or "").strip()
+                metering.status = "ok"
+            finally:
+                metering.elapsed_ms = round((time.monotonic() - started) * 1000)
+                await self.after(metering)
             raw = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", raw, flags=re.I)
             try:
                 return schema.model_validate_json(raw)
@@ -183,8 +209,3 @@ class CollectionModel:
                     }
                 )
         raise AssertionError("unreachable")
-
-
-@lru_cache
-def collection_model() -> CollectionModel:
-    return CollectionModel()

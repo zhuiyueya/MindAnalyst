@@ -1,0 +1,108 @@
+name: Deploy
+run-name: Deploy ${{ inputs.version || 'next patch' }} · ${{ github.actor }}
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '三段版本号，如 1.2.3。留空则在最高版本的最后一位加 1'
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: mindanalyst-production
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Resolve version
+        id: version
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          value=$(git tag --list | python3 deploy/version.py "$REQUESTED")
+          echo "version=$value" >> "$GITHUB_OUTPUT"
+          echo "Planned version: v$value" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check server prerequisites
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: bash deploy/connect.sh check
+  ci:
+    needs: check
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      api: ${{ steps.api.outputs.digest }}
+      web: ${{ steps.web.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        id: api
+        with:
+          context: .
+          file: deploy/Dockerfile.api
+          push: true
+          tags: ghcr.io/zhuiyueya/mindanalyst-api:build-${{ github.run_id }}-${{ github.run_attempt }}
+          labels: org.opencontainers.image.source=https://github.com/zhuiyueya/MindAnalyst
+          cache-from: type=gha,scope=production-api
+          cache-to: type=gha,scope=production-api,mode=max
+      - uses: docker/build-push-action@v6
+        id: web
+        with:
+          context: .
+          file: deploy/Dockerfile.web
+          push: true
+          tags: ghcr.io/zhuiyueya/mindanalyst-web:build-${{ github.run_id }}-${{ github.run_attempt }}
+          labels: org.opencontainers.image.source=https://github.com/zhuiyueya/MindAnalyst
+          cache-from: type=gha,scope=production-web
+          cache-to: type=gha,scope=production-web,mode=max
+  deploy:
+    needs: [check, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: write
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy and verify
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.check.outputs.version }}
+          API_DIGEST: ${{ needs.publish.outputs.api }}
+          WEB_DIGEST: ${{ needs.publish.outputs.web }}
+        run: |
+          printf '%s\n' "$REGISTRY_TOKEN" | bash deploy/connect.sh deploy "$VERSION" "$GITHUB_SHA" "$API_DIGEST" "$WEB_DIGEST"
+      - name: Record healthy release
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          git tag "v$VERSION" "$GITHUB_SHA"
+          git push origin "refs/tags/v$VERSION"
+          echo "Deployed **v$VERSION** from \`$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"

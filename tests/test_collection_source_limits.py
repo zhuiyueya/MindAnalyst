@@ -104,6 +104,7 @@ class SourceLimitTests(unittest.IsolatedAsyncioTestCase):
         )
         with (
             patch.object(sources, "BilibiliSourceService") as adapter,
+            patch.object(sources, "public_parts", return_value=None),
             patch.object(sources, "download", side_effect=download) as downloads,
             patch.object(sources, "attach_file", AsyncMock()) as attach,
         ):

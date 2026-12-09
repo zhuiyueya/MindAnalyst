@@ -7,23 +7,17 @@ import {
   statusLabel,
 } from "../services/collections";
 import CollectionCover from "../components/CollectionCover.vue";
-const props = defineProps({ mode: String });
+const props = defineProps({ mode: String, embedded: Boolean });
 const list = ref([]),
   filter = ref("all"),
   search = ref(""),
   loading = ref(true),
   error = ref("");
-const modules = [
-  { path: "/ingest", label: "导入资料", icon: "📥", accent: "text-primary" },
-  { path: "/collections", label: "浏览资料集", icon: "◈", accent: "text-tertiary" },
-  { path: "/chat", label: "资料集问答", icon: "💬", accent: "text-secondary" },
-  { path: "/reports", label: "阅读报告", icon: "▤", accent: "text-text-primary" },
-];
 const title = computed(
   () =>
     ({
       home: "Mind Analyst 工作台",
-      library: "资料库",
+      library: "我的资料",
       authors: "作者资料集",
       report: "研究报告",
       chat: "资料集问答",
@@ -35,7 +29,9 @@ const visible = computed(() =>
       (props.mode !== "authors" || c.kind === "author") &&
       (props.mode === "authors" ||
         filter.value === "all" ||
-        c.kind === filter.value) &&
+        (filter.value === "video"
+          ? c.single_video
+          : !c.single_video && c.kind === filter.value)) &&
       (c.name + " " + (c.author || ""))
         .toLowerCase()
         .includes(search.value.trim().toLowerCase()),
@@ -44,7 +40,9 @@ const visible = computed(() =>
 function target(c) {
   return {
     path: "/collections/" + c.id,
-    query: ["report", "chat"].includes(props.mode) ? { tab: props.mode } : {},
+    query: ["report", "chat"].includes(props.mode)
+      ? { tab: props.mode }
+      : { workspace: "1" },
   };
 }
 async function load() {
@@ -65,7 +63,7 @@ onMounted(() => {
 onBeforeUnmount(() => window.removeEventListener("focus", load));
 </script>
 <template>
-  <header class="page-title">
+  <header v-if="!embedded" class="page-title">
     <div>
       <h1>{{ title }}</h1>
       <p v-if="mode === 'chat'">选择资料集，向 Agent 提问或发送视频链接。</p>
@@ -77,37 +75,16 @@ onBeforeUnmount(() => window.removeEventListener("focus", load));
         {{ list.reduce((n, c) => n + c.video_count, 0) }} 部视频（按资料集计）
       </p>
     </div>
-    <router-link to="/ingest?new=1" class="terminal-button secondary-action"
-      >新建资料集</router-link
+    <router-link to="/" class="terminal-button secondary-action"
+      >分析新资料</router-link
     >
   </header>
-  <section v-if="mode === 'home'" class="grid gap-6 xl:grid-cols-3 mb-8">
-    <div class="terminal-card xl:col-span-2">
-      <h2 class="module-heading"><i class="bg-primary" aria-hidden="true"></i>操作模块</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <router-link v-for="item in modules" :key="item.path" :to="item.path"
-          class="module-link" :class="item.accent">
-          <span aria-hidden="true">{{ item.icon }}</span>
-          <strong>{{ item.label }}</strong>
-        </router-link>
-      </div>
-    </div>
-    <div class="terminal-card">
-      <h2 class="module-heading"><i class="bg-secondary" aria-hidden="true"></i>资料库概览</h2>
-      <p v-if="loading || error" class="meta">{{ loading ? "正在读取…" : "暂时无法读取资料" }}</p>
-      <dl v-else class="grid grid-cols-2 gap-6">
-        <div><dt>主题资料集</dt><dd class="text-tertiary">{{ list.filter(c => c.kind === 'topic').length }}</dd></div>
-        <div><dt>作者资料集</dt><dd class="text-primary">{{ list.filter(c => c.kind === 'author').length }}</dd></div>
-        <div><dt>已就绪报告</dt><dd>{{ list.filter(c => c.report_status === 'ready').length }}</dd></div>
-      </dl>
-    </div>
-  </section>
-  <h2 v-if="mode === 'home'" class="mb-4 text-xl font-bold">资料库</h2>
   <div class="library-tools">
     <div v-if="mode !== 'authors'" class="filters">
       <button
         v-for="f in [
           ['all', '全部'],
+          ['video', '视频'],
           ['topic', '主题'],
           ['author', '作者'],
         ]"
@@ -137,9 +114,9 @@ onBeforeUnmount(() => window.removeEventListener("focus", load));
       class="terminal-card collection-card"
     >
       <CollectionCover :cid="c.id" :asset="c.cover_asset"
-        ><span class="image-label"
-          >{{ kindLabel(c.kind) }}资料集</span
-        ></CollectionCover
+        ><span class="image-label">{{
+          c.single_video ? "视频笔记" : kindLabel(c.kind) + "资料集"
+        }}</span></CollectionCover
       >
       <div class="card-copy">
         <h2>{{ c.name }}</h2>

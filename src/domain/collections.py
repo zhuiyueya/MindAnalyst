@@ -1,5 +1,6 @@
 """Validated contracts shared by the collection workflow, adapters and API."""
 
+from uuid import UUID
 from datetime import datetime
 import re
 from typing import Annotated, Literal
@@ -20,6 +21,7 @@ class DTO(BaseModel):
 
 
 class CollectionInput(DTO):
+    single_video: bool = False
     name: str = Field(min_length=1, max_length=160, pattern=r"\S")
     kind: Kind = "topic"
     author: str | None = Field(default=None, max_length=160)
@@ -30,6 +32,66 @@ class CollectionInput(DTO):
         if self.kind == "author" and not (self.author or "").strip():
             raise ValueError("作者资料集需要目标作者")
         return self
+
+
+class FolderInput(DTO):
+    name: str = Field(min_length=1, max_length=160, pattern=r"\S")
+
+
+class FolderInfo(FolderInput):
+    id: str
+
+
+class FolderReportMember(DTO):
+    collection_id: str
+    asset_id: str
+    job: str
+    title: str
+    author: str | None
+    part: int
+    status: str
+    revision: int
+    detail: str
+    citations: list[str]
+
+
+class FolderCitation(DTO):
+    id: str
+    collection_id: str
+    asset_id: str
+    title: str
+    seconds: float
+
+
+class FolderReportEdition(DTO):
+    detail: str
+    citations: list[FolderCitation] = Field(default_factory=list)
+
+
+class FolderReport(DTO):
+    status: Literal["ready", "available", "waiting", "empty", "unavailable"]
+    total: int
+    included: int
+    processing: bool
+    previous: FolderReportEdition | None = None
+    detail: str = ""
+    citations: list[FolderCitation] = Field(default_factory=list)
+
+
+class FolderLocation(DTO):
+    folder_id: str | None
+
+
+class LibraryVideo(DTO):
+    collection_id: str
+    asset_id: str
+    folder_id: str | None
+    title: str
+    author: str | None
+    part: int
+    duration: float
+    status: str
+    resume_second: float
 
 
 class VisualProfile(DTO):
@@ -45,6 +107,9 @@ class CollectionInfo(CollectionInput):
 
 
 class CollectionCard(CollectionInfo):
+    opened: int = 0
+    last_asset: str | None = None
+    last_second: float = 0
     video_count: int
     duration: float
     cover_asset: str | None
@@ -72,6 +137,7 @@ class Note(Cue):
 
 
 class Evidence(Note):
+    collection_id: str | None = None
     id: str
     asset_id: str
 
@@ -181,6 +247,8 @@ class Turn(DTO):
 
 
 class Question(DTO):
+    viewed_asset_id: str | None = Field(default=None, max_length=128)
+    message_id: UUID | None = None
     question: str = Field(min_length=1, max_length=4000)
     playback: Playback | None = None
     history: list[Turn] = Field(default_factory=list, max_length=12)

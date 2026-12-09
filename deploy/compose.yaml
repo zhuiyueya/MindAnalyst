@@ -1,0 +1,44 @@
+# Same origin behind the operator's TLS gateway; private managed PostgreSQL and S3.
+x-backend: &backend
+  image: ${API_IMAGE:-mindanalyst-api:local}
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile.api
+  env_file: ${APP_ENV_FILE:?Supply the absolute path of your production env file}
+  volumes: ["upload_spool:/app/.upload-spool"]
+  environment:
+    RUN_EMBEDDED_WORKER: "false"
+    SESSION_SECURE: "true"
+    BILIBILI_BROWSER_HEADLESS: "true"
+services:
+  migrate:
+    <<: *backend
+    command: ["python", "-m", "scripts.bootstrap_db"]
+  api:
+    <<: *backend
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready',timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+  worker:
+    <<: *backend
+    restart: unless-stopped
+    command: ["python","-m","src.services.collection_worker"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  web:
+    image: ${WEB_IMAGE:-mindanalyst-web:local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    restart: unless-stopped
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  upload_spool:

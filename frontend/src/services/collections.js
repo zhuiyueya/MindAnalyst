@@ -1,6 +1,8 @@
+import { handleExpired } from "./account";
 import axios from "axios";
 
-export const collections = axios.create({ baseURL: "/api/v1/collections" });
+export const collections = axios.create({ baseURL: "/api/v1/collections", headers: { "X-Mind-Request": "1" } });
+collections.interceptors.response.use(undefined, handleExpired);
 const states = {
   queued: "排队中",
   running: "处理中",

@@ -3,6 +3,7 @@ import axios from 'axios';
 const apiClient = axios.create({
   baseURL: '/api/v1', // Vite proxy handles this to localhost:8000
   headers: {
+    'X-Mind-Request': '1',
     'Content-Type': 'application/json',
   },
 });
