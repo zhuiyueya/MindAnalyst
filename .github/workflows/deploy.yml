@@ -7,6 +7,10 @@ on:
         description: '三段版本号，如 1.2.3。留空则在最高版本的最后一位加 1'
         required: false
         type: string
+      export_images:
+        description: '为新服务器额外导出可离线预载的镜像（保留 1 天）'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -78,10 +82,31 @@ jobs:
           labels: org.opencontainers.image.source=https://github.com/zhuiyueya/MindAnalyst
           cache-from: type=gha,scope=production-web
           cache-to: type=gha,scope=production-web,mode=max
+      - name: Export registry layers for first installation
+        if: inputs.export_images
+        env:
+          API_DIGEST: ${{ steps.api.outputs.digest }}
+          WEB_DIGEST: ${{ steps.web.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/offline"
+          for service in api web; do
+            digest=$API_DIGEST
+            if [[ $service == web ]]; then digest=$WEB_DIGEST; fi
+            repo="ghcr.io/zhuiyueya/mindanalyst-$service"
+            skopeo copy --all --preserve-digests "docker://$repo@$digest" "oci-archive:$RUNNER_TEMP/offline/$service.oci:$repo:preload"
+          done
+          (cd "$RUNNER_TEMP/offline" && sha256sum *.oci > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: inputs.export_images
+        with:
+          name: offline-images
+          path: ${{ runner.temp }}/offline/
+          compression-level: 0
+          retention-days: 1
   deploy:
     needs: [check, publish]
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     environment: production
     permissions:
       contents: write
@@ -98,19 +123,7 @@ jobs:
           API_DIGEST: ${{ needs.publish.outputs.api }}
           WEB_DIGEST: ${{ needs.publish.outputs.web }}
         run: |
-          set -euo pipefail
-          registry=ghcr.io/zhuiyueya/mindanalyst
-          printf '%s\n' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for service in api web; do
-            digest=$API_DIGEST
-            if [[ $service == web ]]; then digest=$WEB_DIGEST; fi
-            docker pull --platform linux/amd64 "$registry-$service@$digest"
-            docker tag "$registry-$service@$digest" "localhost/mindanalyst-$service:release"
-          done
-          archive="$RUNNER_TEMP/release.tar.gz"
-          docker save localhost/mindanalyst-api:release localhost/mindanalyst-web:release | gzip -1 > "$archive"
-          hash=$(sha256sum "$archive" | cut -d' ' -f1)
-          bash deploy/connect.sh deploy "$VERSION" "$GITHUB_SHA" "$API_DIGEST" "$WEB_DIGEST" "$hash" < "$archive"
+          printf '%s\n' "$REGISTRY_TOKEN" | bash deploy/connect.sh deploy "$VERSION" "$GITHUB_SHA" "$API_DIGEST" "$WEB_DIGEST"
       - name: Record healthy release
         env:
           VERSION: ${{ needs.check.outputs.version }}
