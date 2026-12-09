@@ -81,7 +81,7 @@ jobs:
   deploy:
     needs: [check, publish]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     environment: production
     permissions:
       contents: write
@@ -98,7 +98,19 @@ jobs:
           API_DIGEST: ${{ needs.publish.outputs.api }}
           WEB_DIGEST: ${{ needs.publish.outputs.web }}
         run: |
-          printf '%s\n' "$REGISTRY_TOKEN" | bash deploy/connect.sh deploy "$VERSION" "$GITHUB_SHA" "$API_DIGEST" "$WEB_DIGEST"
+          set -euo pipefail
+          registry=ghcr.io/zhuiyueya/mindanalyst
+          printf '%s\n' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for service in api web; do
+            digest=$API_DIGEST
+            if [[ $service == web ]]; then digest=$WEB_DIGEST; fi
+            docker pull --platform linux/amd64 "$registry-$service@$digest"
+            docker tag "$registry-$service@$digest" "localhost/mindanalyst-$service:release"
+          done
+          archive="$RUNNER_TEMP/release.tar.gz"
+          docker save localhost/mindanalyst-api:release localhost/mindanalyst-web:release | gzip -1 > "$archive"
+          hash=$(sha256sum "$archive" | cut -d' ' -f1)
+          bash deploy/connect.sh deploy "$VERSION" "$GITHUB_SHA" "$API_DIGEST" "$WEB_DIGEST" "$hash" < "$archive"
       - name: Record healthy release
         env:
           VERSION: ${{ needs.check.outputs.version }}

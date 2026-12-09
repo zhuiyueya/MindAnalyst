@@ -26,8 +26,8 @@
 
 推送到 main 或发起 PR 会运行 CI，检查前端构建和 Python 单元测试。在 GitHub 进入 **Actions → Deploy → Run workflow**，选择 main。版本可填三个整数（如 `1.2.3`）；留空时取最大的三段式 Git 标签，将末位加 1。首次默认 `0.0.1`。已发布版本不能覆盖。
 
-发布先检查 SSH、Docker Compose 和服务器配置，随后运行 CI，在 GitHub 托管的 Linux runner 上构建 API 和 Web 镜像并上传 GHCR。服务器按镜像摘要拉取并运行迁移、API、后台任务和 Web。网页和就绪探针都通过后创建 `vX.Y.Z` Git 标签。构建或迁移失败可在 Actions 查看失败阶段，修复后重新运行。数据库迁移的回退需要与备份单独配合。
+发布先检查 SSH、Docker Compose 和服务器配置，随后运行 CI，在 GitHub 托管的 Linux runner 上构建 API 和 Web 镜像并上传 GHCR。Runner 按摘要拉取两个镜像，打包后通过 SSH 发往服务器。服务器核对归档 SHA-256，通过 skopeo 将两个指定镜像导入 Docker，然后运行迁移、API、后台任务和 Web。网页和就绪探针都通过后创建 `vX.Y.Z` Git 标签。构建或迁移失败可在 Actions 查看失败阶段，修复后重新运行。数据库迁移的回退需要与备份单独配合。
 
-目标机使用专用 SSH 账号 `mind-deploy`，其公钥限制为 `restrict,command="/opt/mind-analyst/receive.sh"`。维护者将本目录的 `receive.sh`、`compose.yaml` 安装到该目录并设为 root 所有。账号需要 Docker 权限、对 `/etc/mind-analyst/app.env` 的只读权限和对 `/var/lib/mind-analyst-deploy` 的写权限。该目录的 `current` 指向最近成功部署的版本记录，包含 Git 提交和两个镜像摘要。更新主机端部署脚本或 Compose 拓扑时，需要同步这两个文件。
+目标机使用专用 SSH 账号 `mind-deploy`，其公钥限制为 `restrict,command="/opt/mind-analyst/receive.sh"`。维护者将本目录的 `receive.sh`、`compose.yaml` 安装到该目录并设为 root 所有。服务器需要 Docker Compose v2 和 skopeo。账号需要 Docker 权限、对 `/etc/mind-analyst/app.env` 的只读权限和对 `/var/lib/mind-analyst-deploy` 的写权限。该目录的 `current` 指向最近成功部署的版本记录，包含 Git 提交和两个镜像摘要。更新主机端部署脚本或 Compose 拓扑时，需要同步这两个文件。
 
 在仓库的 `production` Environment 中只允许 main 分支，设置三个 Secrets：`DEPLOY_HOST`（主机名或 IP）、`DEPLOY_KEY`（该账号专用的私钥）、`DEPLOY_KNOWN_HOSTS`（已核对的服务器主机公钥记录）。镜像仓库的读写凭据由 Actions 按作业临时签发。生产应用配置直接保存在服务器上。
