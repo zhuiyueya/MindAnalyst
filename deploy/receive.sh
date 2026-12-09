@@ -47,7 +47,7 @@ for service in api web; do
   image=$API_IMAGE
   if [[ $service == web ]]; then image=$WEB_IMAGE; fi
   if ! docker image inspect "$image" >/dev/null 2>&1; then
-    skopeo copy "docker-archive:$archive:localhost/mindanalyst-$service:release" "docker-daemon:$image"
+    skopeo copy --quiet "docker-archive:$archive:localhost/mindanalyst-$service:release" "docker-archive:/dev/stdout:$image" | docker load
   fi
 done
 compose=(docker compose -p mindanalyst -f /opt/mind-analyst/compose.yaml)
